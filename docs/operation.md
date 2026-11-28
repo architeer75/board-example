@@ -90,6 +90,45 @@
    - `tb_board_user.sql` 이 `CREATE EXTENSION IF NOT EXISTS CITEXT` 를 실행한다. 확장을 만들 권한이 없으면 관리자 계정으로 먼저 실행한다.
 3. 데이터는 MySQL 에서 옮긴다. (예정) IDENTITY 컬럼은 ID 를 그대로 넣은 뒤 시퀀스를 최대값으로 맞춘다. (`tb_board_post.sql` 주석)
 
+### 도로명주소 데이터 (서울·경기만 둔다)
+`TB_ZIPCODE`, `TB_ZIPCODE_JIBUN`, `TB_ZIPCODE_LEGAL_DONG` 은 주소 DB 202610 전체분에서 서울특별시·경기도만 남기고 나머지 시도는 지웠다. (테이블이 너무 커서)
+MySQL·PostgreSQL 모두 같다.
+
+| 테이블 | 전체분 | 서울·경기 |
+|---|---|---|
+| `TB_ZIPCODE` | 6,427,363 | 1,557,189 (서울 522,819 / 경기 1,034,370) |
+| `TB_ZIPCODE_JIBUN` | 1,771,727 | 370,731 |
+| `TB_ZIPCODE_LEGAL_DONG` | 18,716 | 2,436 |
+
+- 남기는 기준
+  - `TB_ZIPCODE` : `SIDO_NM` 이 서울특별시·경기도인 행. 도로명주소관리번호 앞 2자리(시도코드)가 `11`(서울)·`41`(경기)인 행과 같다.
+  - `TB_ZIPCODE_JIBUN` : 도로명주소관리번호가 `11`·`41` 로 시작하고 지번의 `SIDO_NM` 도 서울·경기인 행.
+    시도 경계의 건물은 도로명주소와 지번의 시도가 다를 수 있다. 도로명주소가 지워진 지번(예: 인천 건물의 경기 지번)이 남으면
+    지번 검색의 건수(`selectAddressesCnt`, PK 만 센다)와 목록(`TB_ZIPCODE` 와 조인)이 어긋나므로 함께 지운다.
+  - `TB_ZIPCODE_LEGAL_DONG` : `SIDO_NM` 이 서울특별시·경기도인 행.
+- 그래서 회원 가입·개인정보 수정의 주소 검색은 서울·경기 주소만 찾는다.
+- 지우기 전에 서울·경기 외 주소였던 회원(146명 중 126명)의 우편번호·기본 주소는 서울·경기의 임의 주소로 바꿨다. 상세 주소는 그대로 두었다.
+- 주소 DB 를 새로 넣을 때도 같은 기준으로 지운다. 시도코드 범위로 나눠 지우고(행이 많아 한 번에 지우면 언두가 커진다), 지운 뒤 공간을 돌려받는다.
+
+      -- 시도코드마다 반복 (12, 26, 27, 28, 30, 31, 36, 43, 44, 47, 48, 50, 51, 52)
+      DELETE FROM TB_ZIPCODE       WHERE ROAD_ADDR_MGT_NO >= '12' AND ROAD_ADDR_MGT_NO < '13' AND SIDO_NM NOT IN ('서울특별시', '경기도');
+      DELETE FROM TB_ZIPCODE_JIBUN WHERE ROAD_ADDR_MGT_NO >= '12' AND ROAD_ADDR_MGT_NO < '13';
+      -- 남은 것
+      DELETE FROM TB_ZIPCODE       WHERE SIDO_NM NOT IN ('서울특별시', '경기도');
+      DELETE FROM TB_ZIPCODE_JIBUN WHERE NOT ((ROAD_ADDR_MGT_NO LIKE '11%' OR ROAD_ADDR_MGT_NO LIKE '41%') AND SIDO_NM IN ('서울특별시', '경기도'));
+      DELETE FROM TB_ZIPCODE_LEGAL_DONG WHERE SIDO_NM NOT IN ('서울특별시', '경기도');
+      -- 공간 회수 : MySQL
+      OPTIMIZE TABLE TB_ZIPCODE, TB_ZIPCODE_JIBUN, TB_ZIPCODE_LEGAL_DONG;
+      -- 공간 회수 : PostgreSQL
+      VACUUM (FULL, ANALYZE) TB_ZIPCODE;
+      VACUUM (FULL, ANALYZE) TB_ZIPCODE_JIBUN;
+      VACUUM (FULL, ANALYZE) TB_ZIPCODE_LEGAL_DONG;
+
+  - 회원 주소(`TB_BOARD_USER.ADDRESS`)가 지울 지역에 있으면 먼저 서울·경기 주소로 바꾼다. 회원 테이블에는 도로명주소관리번호가 없어 `ADDRESS` 앞부분(시도명)으로 찾는다.
+  - 언두(MySQL)는 `innodb_undo_log_truncate=ON` 이면 퍼지가 끝난 뒤 저절로 줄어든다. 바로 줄이려면 관리자 계정으로
+    `ALTER UNDO TABLESPACE innodb_undo_001 SET INACTIVE` → (truncate 후) `SET ACTIVE` 를 실행한다. (`board_user` 에는 권한이 없다)
+    PostgreSQL 은 언두 공간이 따로 없고 `VACUUM FULL` 로 돌려받는다. WAL 은 체크포인트 때 재활용된다.
+
 ### MySQL → PostgreSQL 변환 규칙
 DDL·SQL 은 MySQL 과 같이 따옴표 없는 대문자로 쓴다. PostgreSQL 은 따옴표 없는 이름을 소문자로 저장하므로 카탈로그(psql `\d`)에는 소문자로 보이지만
 SQL 에서는 대소문자와 관계없이 같은 이름이다. 따옴표(`"TB_BOARD_USER"`)로 감싸면 다른 이름이 되므로 감싸지 않는다. 결과 컬럼 이름도 소문자로 오지만

@@ -118,6 +118,7 @@
   - 주소 : `주소 검색` → 팝업에서 도로명 + 건물번호(예: `세종대로 209`) 또는 동·리 + 지번(예: `세종로 77-6`, `청운동 산 1-1`)으로 검색
     → 목록(우편번호, 도로명주소·참고항목, 지번주소)에서 선택 → 상세 주소 입력(선택). 시도·시군구를 앞에 붙여 좁힐 수 있다(예: `종로구 세종대로 209`).
     화면은 고른 주소의 도로명주소관리번호만 보내고, 서버가 `TB_ZIPCODE` 에서 우편번호·도로명주소를 찾아 저장한다. (없으면 400 `ADDRESS_NOT_FOUND`)
+    도로명주소 데이터는 서울특별시·경기도만 두므로 다른 시도 주소는 검색되지 않는다. (`docs/operation.md` "도로명주소 데이터")
 - 가입하면 일반 사용자(`USER_ROLE = USER`), 정상(`USER_STATUS = ACTIVE`) 상태로 등록되어 바로 로그인할 수 있다.
   완료 안내와 함께 로그인 화면으로 돌아가며 가입한 아이디가 채워진다. `CREATED_BY` 는 가입한 본인 `USER_ID` 다.
 - 게시글 목록의 작성자 이름을 누르면 회원 정보 화면(`#/users/{사용자 ID}`)에서 사진, 사용자 이름, 이메일, 주소, 권한, 상태, 가입일을 본다.
@@ -142,6 +143,7 @@
     검색어 해석은 `ZipcodeKeyword`, SQL 은 `sqlmap/{mysql,postgresql}/board/ZipcodeMapper.xml` (도로명 / 대표 지번 / 관련 지번을 UNION, 지번은 `TB_ZIPCODE_LEGAL_DONG` 으로 법정동코드를 찾는다)
     `TB_ZIPCODE` 인덱스는 이 검색이 쓰는 PK·도로명(`IDX_ZIPCODE_ROAD_NM`)·지번(`IDX_ZIPCODE_JIBUN`)만 둔다.
     쓰지 않던 우편번호·도로명코드 인덱스는 두지 않는다.
+    검색 대상은 서울·경기뿐이다. (`TB_ZIPCODE`·`TB_ZIPCODE_JIBUN`·`TB_ZIPCODE_LEGAL_DONG` 모두 서울·경기 외 시도를 지웠다)
 - 구현 : `UserController`, `UserService`/`UserServiceImpl`, `UserMapper`(`sqlmap/{mysql,postgresql}/board/UserMapper.xml`), `UserSignupVo`, `MyInfoUpdateVo`, `UserVo`,
   `ZipcodeController`, `ZipcodeService`/`ZipcodeServiceImpl`, `ZipcodeMapper`, `ZipcodeKeyword`, `ZipcodeVo`
   / 화면 `frontend/src/pages/SignupPage.tsx`, `UserDetailPage.tsx`, `MyInfoPage.tsx`, `frontend/src/components/AddressSearchModal.tsx`
