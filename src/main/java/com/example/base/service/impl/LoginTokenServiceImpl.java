@@ -40,15 +40,13 @@ import lombok.extern.slf4j.Slf4j;
  *       - 자동 로그인 세션은 autoLogin = true 로, 관리자 계정이라도 관리자 권한을 쓸 수 없다. (UserSessionVo.isAdmin)
  * </pre>
  * @Author iwlee
- * @Since 2026.11.25
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.25        iwlee               최초 생성
- * 2026.11.25        iwlee               사용자의 모든 토큰 폐기(revokeAll) 추가 (비밀번호 변경)
- * 2026.11.26        iwlee               설정 클래스 패키지 변경 (base.config → base.properties)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Slf4j

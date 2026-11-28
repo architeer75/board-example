@@ -17,13 +17,13 @@ import lombok.ToString;
  *         (사용자를 삭제하면 ON DELETE CASCADE 로 함께 지워진다)
  * </pre>
  * @Author iwlee
- * @Since 2026.11.25
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.25        iwlee               최초 생성
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Getter

@@ -12,18 +12,13 @@ import com.example.base.domain.LoginUserVo;
  *     로그인 MyBatis 매퍼 (SQL: sqlmap/{mysql,postgresql}/base/AuthMapper.xml)
  * </pre>
  * @Author iwlee
- * @Since 2026.11.09
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.09        iwlee               최초 생성
- * 2026.11.09        iwlee               com.example.auth 패키지를 com.example.base 로 통합
- * 2026.11.12        iwlee               사용자 ID 를 로그인 ID(문자열)로 변경 (일련번호 USER_ID 제거)
- * 2026.11.25        iwlee               연속 로그인 실패 시 계정 잠금 추가
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
- * 2026.11.27        iwlee               SQL 위치를 DB 별 폴더(sqlmap/{mysql,postgresql})로 변경
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Mapper

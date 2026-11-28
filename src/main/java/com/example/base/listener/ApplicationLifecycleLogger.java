@@ -22,15 +22,13 @@ import lombok.extern.slf4j.Slf4j;
  *       - 기동 실패의 상세 원인은 Spring Boot 가 "APPLICATION FAILED TO START" 로 함께 남긴다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.08
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.08        iwlee               최초 생성
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
- * 2026.11.27        iwlee               기동 완료 로그에 사용 DB(board.database.type) 추가
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Slf4j

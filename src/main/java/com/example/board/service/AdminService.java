@@ -14,16 +14,13 @@ import com.example.board.domain.AdminVo;
  *     [어드민] 사용자 관리 서비스 (관리자 권한은 AdminInterceptor 가 검사한다)
  * </pre>
  * @Author iwlee
- * @Since 2026.11.25
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.25        iwlee               최초 생성
- * 2026.11.25        iwlee               사용자 삭제 제거 (탈퇴 상태로 로그인을 막는다)
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
- * 2026.11.26        iwlee               사용자 사진 변경·기본 사진으로 되돌리기 추가
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 public interface AdminService {

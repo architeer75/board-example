@@ -15,15 +15,13 @@ import com.example.base.domain.UserSessionVo;
  *       - 쿠키를 읽고 쓰는 일은 RememberMeCookies, 요청마다 자동 로그인을 시도하는 일은 RememberMeFilter 가 한다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.25
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.25        iwlee               최초 생성
- * 2026.11.25        iwlee               사용자의 모든 토큰 폐기(revokeAll) 추가 (비밀번호 변경)
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 public interface LoginTokenService {

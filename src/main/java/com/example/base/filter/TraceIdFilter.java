@@ -39,14 +39,13 @@ import jakarta.servlet.http.HttpServletResponse;
  *       - MDC 는 스레드에 묶이므로 @Async 등 다른 스레드로 넘어가는 작업에는 따로 전달해야 한다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.09
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.09        iwlee               최초 생성
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Component

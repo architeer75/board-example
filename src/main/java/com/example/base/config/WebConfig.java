@@ -27,17 +27,13 @@ import lombok.RequiredArgsConstructor;
  *     Spring MVC 설정
  * </pre>
  * @Author iwlee
- * @Since 2026.11.02
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.02        iwlee               최초 생성
- * 2026.11.08        iwlee               다국어 LocaleResolver(Accept-Language + 지원 언어 목록) 추가
- * 2026.11.09        iwlee               요청/응답 로그에서 Swagger 경로 제외
- * 2026.11.25        iwlee               어드민 API 권한 검사(AdminInterceptor), /admin 주소를 어드민 화면으로 연결
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Configuration

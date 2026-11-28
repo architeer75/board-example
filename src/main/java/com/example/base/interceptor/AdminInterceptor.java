@@ -24,14 +24,13 @@ import jakarta.servlet.http.HttpServletResponse;
  *       - 권한은 로그인 시점의 값이다. DB 에서 권한을 바꾸면 다시 로그인해야 반영된다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.25
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.25        iwlee               최초 생성
- * 2026.11.25        iwlee               자동 로그인 세션은 관리자 로그인(재인증) 요구
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Component

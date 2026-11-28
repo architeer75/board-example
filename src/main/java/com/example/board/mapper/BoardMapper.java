@@ -17,29 +17,13 @@ import com.example.board.domain.BoardSearchVo;
  *     게시판 MyBatis 매퍼 (SQL: sqlmap/{mysql,postgresql}/board/BoardMapper.xml)
  * </pre>
  * @Author iwlee
- * @Since 2026.11.02
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.02        iwlee               최초 생성
- * 2026.11.07        iwlee               첨부 파일 SQL 추가
- * 2026.11.08        iwlee               공통 컬럼(CREATED_BY/UPDATED_BY) 적용, 작성자명은 TB_BOARD_USER 조인
- * 2026.11.09        iwlee               로그인 적용으로 작성자명 → 사용자 임시 쿼리 제거
- * 2026.11.09        iwlee               게시글의 댓글 일괄 삭제 추가 (관리자 게시글 삭제)
- * 2026.11.09        iwlee               댓글과 하위 댓글 삭제 추가 (관리자 댓글 삭제)
- * 2026.11.10        iwlee               붙박이글 목록/건수 조회 추가
- * 2026.11.10        iwlee               엑셀 다운로드용 게시글 목록 조회 추가
- * 2026.11.11        iwlee               게시글 삭제를 논리 삭제(DELETED_YN)로 변경, 여러 건 삭제 추가
- *                                       (게시글 물리 삭제·댓글 일괄 삭제·첨부 파일 정보 삭제 제거)
- * 2026.11.13        iwlee               selectPostWriter 추가, 댓글·하위 댓글 건수를 EXISTS(existsCommentByPost/existsReply)로 변경
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
- * 2026.11.26        iwlee               답글 조회·검사·함께 삭제 추가
- * 2026.11.26        iwlee               비밀글 열람 검사용 조회 추가
- * 2026.11.27        iwlee               답글 건수 조회를 목록 총 건수에도 쓰도록 이름 변경 (selectReplyPostsCnt)
- * 2026.11.27        iwlee               붙박이글 검사 잠금(lockPinnedPosts) 추가 (PostgreSQL 권고 잠금)
- * 2026.11.27        iwlee               SQL 위치를 DB 별 폴더(sqlmap/{mysql,postgresql})로 변경
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Mapper

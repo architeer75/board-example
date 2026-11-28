@@ -18,17 +18,13 @@ import jakarta.validation.constraints.NotNull;
  *       - max-size   : 파일 1개당 최대 크기 (기본 10MB)
  * </pre>
  * @Author iwlee
- * @Since 2026.11.07
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.07        iwlee               최초 생성
- * 2026.11.08        iwlee               크기 초과 메시지를 메시지소스(error.FILE_SIZE_EXCEEDED)로 이관
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
- * 2026.11.26        iwlee               크기 표기(toText)를 회원 사진 크기 한도와 같이 쓰도록 분리
- * 2026.11.26        iwlee               패키지 이동 (base.config → base.properties, config 에는 *Config 클래스만 둔다)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Validated

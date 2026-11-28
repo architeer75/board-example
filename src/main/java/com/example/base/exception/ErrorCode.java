@@ -14,30 +14,13 @@ import lombok.RequiredArgsConstructor;
  *         예: POST_NOT_FOUND → error.POST_NOT_FOUND
  * </pre>
  * @Author iwlee
- * @Since 2026.11.02
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.02        iwlee               최초 생성
- * 2026.11.07        iwlee               첨부 파일 오류 코드 추가
- * 2026.11.08        iwlee               오류 메시지를 메시지소스로 이관 (다국어)
- * 2026.11.10        iwlee               붙박이글 최대 건수 초과 오류 코드 추가
- * 2026.11.10        iwlee               엑셀 다운로드 최대 행 수 초과 오류 코드 추가
- * 2026.11.11        iwlee               관리자 전용 기능, 엑셀 업로드 오류 코드 추가
- * 2026.11.12        iwlee               회원 가입 / 회원 정보 조회 오류 코드 추가
- * 2026.11.12        iwlee               도로명주소 검색 오류 코드 추가
- * 2026.11.12        iwlee               사용자 ID 를 로그인 ID(문자열)로 변경 (일련번호 USER_ID 제거)
- * 2026.11.25        iwlee               어드민 사용자 관리 오류 코드 추가
- * 2026.11.25        iwlee               자동 로그인 세션의 관리자 재인증 오류 코드 추가
- * 2026.11.25        iwlee               개인정보 수정 현재 비밀번호 불일치 오류 코드 추가
- * 2026.11.25        iwlee               사용자 삭제 제거에 따라 USER_HAS_DATA 삭제
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
- * 2026.11.26        iwlee               회원 사진 오류 코드(PHOTO_INVALID_TYPE, PHOTO_SIZE_EXCEEDED) 추가
- * 2026.11.26        iwlee               답글 오류 코드 추가 (POST_HAS_REPLY_POSTS, REPLY_TO_REPLY_NOT_ALLOWED 등)
- * 2026.11.26        iwlee               붙박이글 답글 오류 코드 추가 (REPLY_TO_PINNED_NOT_ALLOWED, PINNED_POST_HAS_REPLIES)
- * 2026.11.26        iwlee               비밀글 오류 코드 추가 (SECRET_POST_LOCKED, SECRET_PASSWORD_MISMATCH 등)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Getter

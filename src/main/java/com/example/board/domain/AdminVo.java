@@ -22,14 +22,13 @@ import lombok.ToString;
  *       - 게시글 수·댓글 수는 삭제되지 않은 게시글(DELETED_YN = 'N') 기준이다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.25
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.25        iwlee               최초 생성
- * 2026.11.26        iwlee               사진 버전(photoVersion) 추가
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Getter

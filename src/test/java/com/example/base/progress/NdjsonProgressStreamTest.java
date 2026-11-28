@@ -19,13 +19,13 @@ import com.fasterxml.jackson.databind.json.JsonMapper;
  *     진행 상황 NDJSON 스트림 테스트
  * </pre>
  * @Author iwlee
- * @Since 2026.11.11
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.11        iwlee               최초 생성
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 class NdjsonProgressStreamTest {

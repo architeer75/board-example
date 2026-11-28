@@ -20,15 +20,13 @@ import org.springframework.core.env.Environment;
  *       - 암호문 생성/검증 : main 메서드 참고
  * </pre>
  * @Author iwlee
- * @Since 2026.07.05
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.07.05        iwlee               최초 생성
- * 2026.11.08        iwlee               하드코딩된 암호화키 제거, 키 누락 시 기동 실패 처리, 암복호화 main 정리
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Configuration

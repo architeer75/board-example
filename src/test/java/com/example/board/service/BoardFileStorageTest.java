@@ -32,14 +32,13 @@ import com.example.board.domain.BoardFileVo;
  *     첨부 파일 저장 규칙 단위 테스트 (임시 폴더 사용, DB 불필요)
  * </pre>
  * @Author iwlee
- * @Since 2026.11.07
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.07        iwlee               최초 생성
- * 2026.11.26        iwlee               설정 클래스 패키지 변경 (base.config → base.properties)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 class BoardFileStorageTest {

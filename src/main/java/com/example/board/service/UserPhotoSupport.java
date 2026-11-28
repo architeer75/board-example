@@ -37,13 +37,13 @@ import com.example.base.properties.BoardUserPhotoProperties;
  *       - 크기를 줄이거나 자르지 않고 올린 파일 그대로 저장한다. 증명 사진 비율(3:4)로 보여 주는 것은 화면이 한다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.26
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.26        iwlee               최초 생성
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Component

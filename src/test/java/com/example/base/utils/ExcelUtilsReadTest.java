@@ -47,13 +47,13 @@ import com.example.board.domain.BoardPostExcelVo;
  *       - 메시지는 실제 메시지소스(messages.properties, 한국어)로 확인한다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.11
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.11        iwlee               최초 생성
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 class ExcelUtilsReadTest {

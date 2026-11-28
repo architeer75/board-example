@@ -9,14 +9,13 @@ package com.example.base.progress;
  *       - 처리를 시작할 때 (0, total) 을 한 번 알리고, 이후 처리할 때마다 processed 가 늘어난다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.11
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.11        iwlee               최초 생성
- * 2026.11.28        iwlee               onProgress Javadoc 요약 문장 추가 (Checkstyle)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @FunctionalInterface

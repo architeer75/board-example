@@ -18,15 +18,13 @@ import lombok.ToString;
  *     서버 저장 위치(저장 경로, 변경 파일명)는 응답에 노출하지 않는다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.07
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.07        iwlee               최초 생성
- * 2026.11.08        iwlee               공통 컬럼(CREATED_BY/UPDATED_BY) 적용, 작성자명은 TB_BOARD_USER 조인
- * 2026.11.09        iwlee               공통 컬럼을 BaseVo 로 이관 (응답에는 등록일시만 노출)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Getter

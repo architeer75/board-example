@@ -20,13 +20,13 @@ import lombok.ToString;
  *       - 목록 화면에서 체크한 게시글 ID 목록. 한 번에 최대 MAX_POST_IDS 건
  * </pre>
  * @Author iwlee
- * @Since 2026.11.11
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.11        iwlee               최초 생성
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Getter

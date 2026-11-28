@@ -29,18 +29,13 @@ import lombok.ToString;
  *       - 사진은 multipart 가입(폼 필드 + 파트 photo)에서만 받는다. 서버가 검증한 파일 내용이나 기본 사진을 photo 에 채운다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.12
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.12        iwlee               최초 생성
- * 2026.11.12        iwlee               비밀번호 확인(passwordConfirm) 추가
- * 2026.11.12        iwlee               주소(도로명주소관리번호, 상세 주소) 추가
- * 2026.11.12        iwlee               사용자 ID 를 로그인 ID(문자열)로 변경 (일련번호 USER_ID 제거)
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
- * 2026.11.26        iwlee               사진(photo, BLOB) 추가
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Getter

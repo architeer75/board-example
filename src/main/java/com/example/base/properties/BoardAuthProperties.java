@@ -19,16 +19,13 @@ import jakarta.validation.constraints.Min;
  *                            (기본 14, 0 이면 자동 로그인을 쓰지 않는다)
  * </pre>
  * @Author iwlee
- * @Since 2026.11.25
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.25        iwlee               최초 생성
- * 2026.11.25        iwlee               자동 로그인 유지 기간(remember-me-days) 추가
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
- * 2026.11.26        iwlee               패키지 이동 (base.config → base.properties, config 에는 *Config 클래스만 둔다)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Validated

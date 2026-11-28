@@ -48,14 +48,13 @@ import com.fasterxml.jackson.databind.json.JsonMapper;
  *       - 검증 통과 : 200 application/x-ndjson 진행 상황 줄, 등록 도중 오류는 error 줄
  * </pre>
  * @Author iwlee
- * @Since 2026.11.11
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.11        iwlee               최초 생성
- * 2026.11.26        iwlee               설정 클래스 패키지 변경 (base.config → base.properties)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 class BoardControllerExcelUploadTest {

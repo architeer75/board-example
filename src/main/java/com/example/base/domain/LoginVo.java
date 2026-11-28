@@ -15,16 +15,13 @@ import lombok.ToString;
  *     로그인 요청 VO
  * </pre>
  * @Author iwlee
- * @Since 2026.11.09
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.09        iwlee               최초 생성
- * 2026.11.09        iwlee               com.example.auth 패키지를 com.example.base 로 통합
- * 2026.11.12        iwlee               사용자 ID 를 로그인 ID(문자열)로 변경 (일련번호 USER_ID 제거)
- * 2026.11.25        iwlee               로그인 상태 유지(rememberMe) 추가
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Getter

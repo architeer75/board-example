@@ -24,15 +24,13 @@ import java.lang.annotation.Target;
  *       private String title;
  * </pre>
  * @Author iwlee
- * @Since 2026.11.10
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.10        iwlee               최초 생성
- * 2026.11.11        iwlee               헤더 메모(comment) 추가 (업로드 양식의 입력 안내)
- * 2026.11.28        iwlee               애너테이션 요소 Javadoc 에 return 태그 추가 (Checkstyle)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Documented

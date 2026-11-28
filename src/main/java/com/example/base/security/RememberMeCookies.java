@@ -23,14 +23,13 @@ import jakarta.servlet.http.HttpServletResponse;
  *       - Path=/api : API 요청에만 보낸다. 정적 파일(화면) 요청에는 붙지 않는다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.25
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.25        iwlee               최초 생성
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 public final class RememberMeCookies {

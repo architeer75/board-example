@@ -26,17 +26,13 @@ import jakarta.servlet.http.HttpSession;
  *       - 로그인 세션 시작(startSession)은 로그인 API 와 자동 로그인 필터가 함께 쓴다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.09
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.09        iwlee               최초 생성
- * 2026.11.12        iwlee               사용자 ID 를 로그인 ID(문자열)로 변경 (일련번호 USER_ID 제거)
- * 2026.11.25        iwlee               로그인 세션 시작(startSession)·확인(hasUserSession) 추가, 자동 로그인 세션은 관리자 권한 제외
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
- * 2026.11.26        iwlee               비밀글 열람 상태(UNLOCKED_SECRET_POSTS) 저장·확인 추가
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 public final class SessionUtils {

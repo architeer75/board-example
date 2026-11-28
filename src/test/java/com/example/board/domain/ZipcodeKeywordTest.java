@@ -16,13 +16,13 @@ import org.junit.jupiter.api.Test;
  *     도로명주소 검색어 해석 테스트
  * </pre>
  * @Author iwlee
- * @Since 2026.11.12
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.12        iwlee               최초 생성
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 class ZipcodeKeywordTest {

@@ -34,18 +34,13 @@ import lombok.extern.slf4j.Slf4j;
  *       - 사진 보기는 회원 API(GET /api/user/v1/users/{userId}/photo)를 같이 쓰고, 바꾸기·되돌리기만 여기에 둔다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.25
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.25        iwlee               최초 생성
- * 2026.11.25        iwlee               사용자 삭제 API 제거 (탈퇴 상태로 로그인을 막는다)
- * 2026.11.25        iwlee               사용자 목록 검색 조건을 아이디·사용자 이름·이메일 개별 조건으로 변경
- * 2026.11.25        iwlee               사용자 목록 정렬(sort/order) 추가
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
- * 2026.11.26        iwlee               사용자 사진 변경(PUT)·기본 사진으로 되돌리기(DELETE) 추가
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Slf4j

@@ -36,13 +36,13 @@ import com.fasterxml.jackson.databind.json.JsonMapper;
  *     엑셀 다운로드 유틸 테스트 (만든 xlsx 를 zip 으로 풀어 내용을 확인한다)
  * </pre>
  * @Author iwlee
- * @Since 2026.11.10
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.10        iwlee               최초 생성
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 class ExcelUtilsTest {

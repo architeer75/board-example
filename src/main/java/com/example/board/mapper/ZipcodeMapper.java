@@ -15,15 +15,13 @@ import com.example.board.domain.ZipcodeVo;
  *     도로명주소 MyBatis 매퍼 (SQL: sqlmap/{mysql,postgresql}/board/ZipcodeMapper.xml)
  * </pre>
  * @Author iwlee
- * @Since 2026.11.12
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.12        iwlee               최초 생성
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
- * 2026.11.27        iwlee               SQL 위치를 DB 별 폴더(sqlmap/{mysql,postgresql})로 변경
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Mapper

@@ -36,14 +36,13 @@ import com.example.base.service.LoginTokenService.AutoLogin;
  *     자동 로그인(로그인 상태 유지) 토큰 발급·검증·교체·복제 감지 단위 테스트 (DB 불필요)
  * </pre>
  * @Author iwlee
- * @Since 2026.11.25
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.25        iwlee               최초 생성
- * 2026.11.26        iwlee               설정 클래스 패키지 변경 (base.config → base.properties)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @ExtendWith(MockitoExtension.class)

@@ -19,16 +19,13 @@ import lombok.ToString;
  *     댓글 VO (최대 6단계 계층)
  * </pre>
  * @Author iwlee
- * @Since 2026.11.02
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.02        iwlee               최초 생성
- * 2026.11.08        iwlee               검증 메시지를 메시지소스 키로 지정 (다국어)
- * 2026.11.08        iwlee               공통 컬럼(CREATED_BY/UPDATED_BY) 적용, 작성자명은 TB_BOARD_USER 조인
- * 2026.11.09        iwlee               공통 컬럼을 BaseVo 로 이관, 작성자는 로그인 사용자 (writer 응답 전용)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Getter

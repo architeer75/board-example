@@ -16,15 +16,13 @@ import lombok.Getter;
  *     REST API 공통 오류 응답
  * </pre>
  * @Author iwlee
- * @Since 2026.11.02
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.02        iwlee               최초 생성
- * 2026.11.11        iwlee               검증 오류에 엑셀 행 번호(row) 추가 (엑셀 업로드)
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Getter

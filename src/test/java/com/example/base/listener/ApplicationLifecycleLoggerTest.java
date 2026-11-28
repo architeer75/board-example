@@ -21,14 +21,13 @@ import org.springframework.mock.env.MockEnvironment;
  *     기동 완료 / 종료 / 기동 실패 로그 단위 테스트
  * </pre>
  * @Author iwlee
- * @Since 2026.11.08
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.08        iwlee               최초 생성
- * 2026.11.28        iwlee               기동 로그의 사용 DB(database) 항목을 기대 문자열에 반영
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @ExtendWith(OutputCaptureExtension.class)

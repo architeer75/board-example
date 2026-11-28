@@ -15,13 +15,13 @@ import org.springframework.util.unit.DataSize;
  *         TB_BOARD_USER.PHOTO 는 MEDIUMBLOB(최대 16MB)이므로 16MB 를 넘게 잡지 않는다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.26
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.26        iwlee               최초 생성
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @ConfigurationProperties(prefix = "board.user.photo")

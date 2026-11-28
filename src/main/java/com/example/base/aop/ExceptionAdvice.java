@@ -40,19 +40,13 @@ import lombok.extern.slf4j.Slf4j;
  *       - 검증 오류(errors[].message)는 Bean Validation 이 같은 메시지소스로 만든다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.02
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.02        iwlee               최초 생성
- * 2026.11.07        iwlee               첨부 파일(멀티파트) 오류 처리 추가
- * 2026.11.08        iwlee               오류 메시지를 메시지소스에서 요청 언어(Accept-Language)로 조회
- * 2026.11.11        iwlee               엑셀 업로드 값 검증 오류(행·열별 목록) 처리 추가
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
- * 2026.11.26        iwlee               설정 클래스 패키지 변경 (base.config → base.properties)
- * 2026.11.28        iwlee               오류 응답 생성 메서드 Javadoc 요약·param 태그 보완 (Checkstyle)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Slf4j

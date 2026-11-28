@@ -40,16 +40,13 @@ import lombok.extern.slf4j.Slf4j;
  *       - DB 트랜잭션이 롤백되면 저장한 파일을, 커밋되면 삭제 예약한 파일을 정리한다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.07
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.07        iwlee               최초 생성
- * 2026.11.13        iwlee               로그 메시지 한글화, 상수 설명 주석 추가
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
- * 2026.11.26        iwlee               설정 클래스 패키지 변경 (base.config → base.properties)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Slf4j

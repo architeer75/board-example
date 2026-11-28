@@ -33,17 +33,13 @@ import lombok.extern.slf4j.Slf4j;
  *         이때는 로그인 성공으로 기록하지 않고 세션도 만들지 않는다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.09
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.09        iwlee               최초 생성
- * 2026.11.09        iwlee               com.example.auth 패키지를 com.example.base 로 통합
- * 2026.11.12        iwlee               사용자 ID 를 로그인 ID(문자열)로 변경 (일련번호 USER_ID 제거)
- * 2026.11.25        iwlee               관리자 로그인(어드민), 연속 로그인 실패 시 계정 잠금 추가
- * 2026.11.26        iwlee               설정 클래스 패키지 변경 (base.config → base.properties)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Slf4j

@@ -27,13 +27,13 @@ import com.example.base.exception.ErrorCode;
  *       - 지원하지 않는 언어는 한국어로 응답하는지
  * </pre>
  * @Author iwlee
- * @Since 2026.11.08
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.08        iwlee               최초 생성
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 class MessageSourceConfigTest {

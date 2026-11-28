@@ -44,23 +44,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  *         API 는 JSON/multipart 만 받으며 CORS 로 허용 origin 을 제한하므로 CSRF 토큰은 쓰지 않는다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.02
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.02        iwlee               최초 생성
- * 2026.11.08        iwlee               CORS 허용 헤더에 Accept-Language 추가 (다국어)
- * 2026.11.09        iwlee               로그인 세션 강제 (무세션 → HttpSession + UserSessionVo), CORS 쿠키 허용
- * 2026.11.09        iwlee               CORS 에 Trace ID 헤더(X-Correlation-Id) 허용/노출
- * 2026.11.09        iwlee               CORS 에 화면 ID 헤더(X-Screen-Id) 허용
- * 2026.11.10        iwlee               CORS 에 Content-Disposition 노출 (엑셀 다운로드 파일명)
- * 2026.11.12        iwlee               회원 가입 API 를 로그인 없이 호출할 수 있도록 추가
- * 2026.11.12        iwlee               도로명주소 검색 API 를 로그인 없이 호출할 수 있도록 추가 (회원 가입 화면)
- * 2026.11.25        iwlee               관리자 로그인(어드민) API 를 로그인 없이 호출할 수 있도록 추가
- * 2026.11.25        iwlee               자동 로그인 필터(RememberMeFilter) 추가
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Configuration

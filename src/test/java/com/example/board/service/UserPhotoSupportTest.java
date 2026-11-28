@@ -30,13 +30,13 @@ import com.example.base.properties.BoardUserPhotoProperties;
  *       - 시험용 PNG·JPEG 는 ImageIO 로 메모리에서 만든다. (테스트 리소스 파일 불필요)
  * </pre>
  * @Author iwlee
- * @Since 2026.11.26
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.26        iwlee               최초 생성
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 class UserPhotoSupportTest {

@@ -14,16 +14,13 @@ import com.example.base.listener.ApplicationLifecycleLogger;
  *     게시판 샘플 애플리케이션 진입점
  * </pre>
  * @Author iwlee
- * @Since 2026.11.02
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.02        iwlee               최초 생성
- * 2026.11.07        iwlee               @ConfigurationProperties 스캔 추가 (첨부 파일 설정)
- * 2026.11.08        iwlee               기동/종료/기동 실패 로그 리스너 등록
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @ConfigurationPropertiesScan

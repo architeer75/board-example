@@ -24,13 +24,13 @@ import lombok.RequiredArgsConstructor;
  *       - 건수가 0 이면 목록을 조회하지 않는다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.12
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.12        iwlee               최초 생성
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Service

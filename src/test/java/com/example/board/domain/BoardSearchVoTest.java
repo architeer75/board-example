@@ -11,13 +11,13 @@ import org.junit.jupiter.api.Test;
  *     게시글 목록 기본 정렬 테스트 (작성일 내림차순 = 최신 글 먼저)
  * </pre>
  * @Author iwlee
- * @Since 2026.11.11
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.11        iwlee               최초 생성
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 class BoardSearchVoTest {

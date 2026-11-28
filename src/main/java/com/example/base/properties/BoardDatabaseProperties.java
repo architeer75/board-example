@@ -21,13 +21,13 @@ import jakarta.validation.constraints.Pattern;
  *         다른 값(오타, 대문자 등)이면 매퍼 XML 을 하나도 찾지 못한 채 기동되므로 여기서 검증해 기동을 멈춘다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.27
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.27        iwlee               최초 생성
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Validated

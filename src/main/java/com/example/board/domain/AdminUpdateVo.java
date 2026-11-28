@@ -22,13 +22,13 @@ import lombok.ToString;
  *       - 수정자(UPDATED_BY)는 CommonColumnInterceptor 가 로그인한 관리자 ID 로 채운다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.25
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.25        iwlee               최초 생성
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Getter

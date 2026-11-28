@@ -16,19 +16,13 @@ import com.example.board.domain.UserVo;
  *     회원 MyBatis 매퍼 (SQL: sqlmap/{mysql,postgresql}/board/UserMapper.xml)
  * </pre>
  * @Author iwlee
- * @Since 2026.11.12
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.12        iwlee               최초 생성
- * 2026.11.12        iwlee               사용자 ID 를 로그인 ID(문자열)로 변경 (일련번호 USER_ID 제거)
- * 2026.11.25        iwlee               개인정보 수정(이메일 중복, 비밀번호 확인, 수정) 추가
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
- * 2026.11.26        iwlee               회원 사진(BLOB) 조회·수정 추가
- * 2026.11.26        iwlee               사진 조회 반환형을 {@code Optional<byte[]>} 로 변경 (배열 반환은 여러 행 조회로 처리되어 오류)
- * 2026.11.27        iwlee               SQL 위치를 DB 별 폴더(sqlmap/{mysql,postgresql})로 변경
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Mapper

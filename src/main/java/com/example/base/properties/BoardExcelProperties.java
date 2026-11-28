@@ -23,15 +23,13 @@ import jakarta.validation.constraints.Min;
  *                             보낼 때마다 화면에 진행 상황(총 N개 중 M개)을 알린다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.10
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.10        iwlee               최초 생성
- * 2026.11.11        iwlee               엑셀 업로드 설정(upload.max-rows, upload.batch-size) 추가
- * 2026.11.26        iwlee               패키지 이동 (base.config → base.properties, config 에는 *Config 클래스만 둔다)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Validated

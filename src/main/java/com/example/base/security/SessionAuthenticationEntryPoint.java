@@ -31,13 +31,13 @@ import lombok.extern.slf4j.Slf4j;
  *       - 필터 단계라 DispatcherServlet 의 LocaleResolver 가 아직 적용되지 않았으므로 직접 언어를 정한다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.09
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.09        iwlee               최초 생성
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Slf4j

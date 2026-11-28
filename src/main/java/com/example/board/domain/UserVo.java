@@ -21,16 +21,13 @@ import lombok.ToString;
  *         우편번호·상세 주소는 비운다. (addressMasked = true, UserServiceImpl.getUser)
  * </pre>
  * @Author iwlee
- * @Since 2026.11.12
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.12        iwlee               최초 생성
- * 2026.11.12        iwlee               주소(우편번호, 기본 주소, 상세 주소) 추가
- * 2026.11.12        iwlee               사용자 ID 를 로그인 ID(문자열)로 변경 (일련번호 USER_ID 제거)
- * 2026.11.26        iwlee               사진 버전(photoVersion) 추가
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Getter

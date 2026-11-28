@@ -11,13 +11,13 @@ import org.junit.jupiter.api.Test;
  *     P6Spy SQL 로그 포맷 단위 테스트
  * </pre>
  * @Author iwlee
- * @Since 2026.11.08
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.08        iwlee               최초 생성
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 class P6SpySqlFormatterTest {

@@ -38,17 +38,13 @@ import com.example.board.service.UserService;
  *     [어드민] 사용자 관리 업무 규칙 단위 테스트 (DB 불필요)
  * </pre>
  * @Author iwlee
- * @Since 2026.11.25
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.25        iwlee               최초 생성
- * 2026.11.25        iwlee               사용자 삭제 테스트 제거 (삭제 기능 제거)
- * 2026.11.25        iwlee               검색 조건을 아이디·사용자 이름·이메일 개별 조건으로 변경
- * 2026.11.25        iwlee               정렬 조건 기본값 테스트 추가
- * 2026.11.26        iwlee               사용자 사진 되돌리기 테스트 추가
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @ExtendWith(MockitoExtension.class)

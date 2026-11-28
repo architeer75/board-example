@@ -93,15 +93,13 @@ import lombok.extern.slf4j.Slf4j;
  *           ExcelUtils.read(file, BoardPostExcelVo.class, 100, validator);
  * </pre>
  * @Author iwlee
- * @Since 2026.11.10
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.10        iwlee               최초 생성
- * 2026.11.11        iwlee               엑셀 업로드(read, 검증) 및 업로드 양식(template), 헤더 메모 추가
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Slf4j

@@ -41,17 +41,13 @@ import lombok.extern.slf4j.Slf4j;
  *       - 로그아웃하면 자동 로그인 토큰도 지운다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.09
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.09        iwlee               최초 생성
- * 2026.11.09        iwlee               com.example.auth 패키지를 com.example.base 로 통합
- * 2026.11.25        iwlee               관리자 로그인(어드민) API 추가
- * 2026.11.25        iwlee               자동 로그인(로그인 상태 유지) 쿠키 발급·폐기
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Slf4j

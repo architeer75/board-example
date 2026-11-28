@@ -10,15 +10,13 @@ import com.example.base.domain.UserSessionVo;
  *     로그인 서비스
  * </pre>
  * @Author iwlee
- * @Since 2026.11.09
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.09        iwlee               최초 생성
- * 2026.11.09        iwlee               com.example.auth 패키지를 com.example.base 로 통합
- * 2026.11.25        iwlee               관리자 로그인(어드민) 추가
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 public interface AuthService {

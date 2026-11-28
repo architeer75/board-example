@@ -22,15 +22,13 @@ import lombok.ToString;
  *         법정동은 동 지역만 붙인다. (읍·면 지역은 도로명주소에 이미 읍·면이 들어 있다)
  * </pre>
  * @Author iwlee
- * @Since 2026.11.12
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.12        iwlee               최초 생성
- * 2026.11.13        iwlee               deprecated StringUtils.endsWithAny → Strings.CS.endsWithAny
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Getter

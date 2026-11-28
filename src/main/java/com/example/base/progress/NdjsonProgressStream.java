@@ -30,15 +30,13 @@ import jakarta.servlet.http.HttpServletResponse;
  *       {"type":"error","code":"INTERNAL_ERROR","message":"..."}
  * </pre>
  * @Author iwlee
- * @Since 2026.11.11
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.11        iwlee               최초 생성
- * 2026.11.26        iwlee               메서드 주석을 Javadoc 표준으로 정리 (요약, param·return 태그)
- * 2026.11.28        iwlee               isStarted Javadoc 에 return 태그 추가 (Checkstyle)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 public class NdjsonProgressStream implements ProgressListener {

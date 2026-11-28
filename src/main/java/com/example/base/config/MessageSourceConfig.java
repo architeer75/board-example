@@ -18,14 +18,13 @@ import org.springframework.context.support.ReloadableResourceBundleMessageSource
  *       - Bean Validation 메시지({jakarta.validation.constraints.NotBlank.message} 등)도 이 메시지소스에서 먼저 찾는다.
  * </pre>
  * @Author iwlee
- * @Since 2026.07.05
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.07.05        iwlee               최초 생성
- * 2026.11.08        iwlee               다국어(ko/en/de/fr/zh/ja) 지원, MessageSourceAccessor 빈 이름 정리
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 @Configuration

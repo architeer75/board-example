@@ -16,14 +16,13 @@ import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
  *         다 쓰면 close() 한다.
  * </pre>
  * @Author iwlee
- * @Since 2026.11.11
+ * @Since 2026.11.28
  * @Modification
  * <pre>
  * ===========================================================
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
- * 2026.11.11        iwlee               최초 생성
- * 2026.11.28        iwlee               공개 메서드 Javadoc 추가 (Checkstyle)
+ * 2026.11.28        iwlee               최초 생성
  * </pre>
  */
 public final class TestMessageSources {
