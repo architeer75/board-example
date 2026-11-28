@@ -5,6 +5,11 @@
 일반적인 게시판 서비스에 필요한 기능을 갖추고 있다.
 개발자에게 개발 표준과 예제 코드를 보여 주는 것이 목적이므로 코드·주석에 구현 이유까지 적어 두었다.
 
+상세 문서
+- [기능 명세](docs/features.md) : 기능별 화면 동작, API, 오류 코드, 구현 위치
+- [운영 구성](docs/operation.md) : 프로파일(local / dev / prod), Nginx, MySQL / PostgreSQL 이중 DB
+- [개발 가이드](docs/development.md) : API 테스트, 빌드, 주석 작성 규칙, 코딩 컨벤션
+
 ## 2. 기능 요건
 
 ### (1) 회원
@@ -65,7 +70,8 @@ board-example/
 ├─ src/test/        단위 테스트 (JUnit 5, Mockito)
 ├─ frontend/        React 화면
 │   └─ src/         api/ (API 호출), pages/ (화면), components/ (공통 부품), types/, utils/
-├─ docs/test-api/   API 테스트 (IntelliJ HTTP Client, .http)
+├─ docs/            상세 문서 (기능 명세, 운영 구성, 개발 가이드)
+│   └─ test-api/    API 테스트 (IntelliJ HTTP Client, .http)
 ├─ rule-config/     Checkstyle·포맷터 규칙
 ├─ build.gradle     Gradle 빌드
 └─ pom.xml          Maven 빌드
