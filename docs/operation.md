@@ -84,7 +84,7 @@
        CREATE USER board WITH PASSWORD '비밀번호';
        CREATE DATABASE board_db OWNER board ENCODING 'UTF8' TEMPLATE template0;
 
-2. `board_db` 에 `board` 로 접속해 `db/postgresql/schema/` 의 DDL 을 FK 순서대로 실행한다.
+2. `board_db` 에 `board` 로 접속해 PostgreSQL DDL 을 FK 순서대로 실행한다.
    `tb_board_user.sql` → `tb_board_post.sql` → `tb_board_comment.sql` → `tb_board_file.sql` → `tb_board_login_token.sql` →
    `tb_zipcode.sql` → `tb_zipcode_jibun.sql` → `tb_zipcode_legal_dong.sql`
    - `tb_board_user.sql` 이 `CREATE EXTENSION IF NOT EXISTS CITEXT` 를 실행한다. 확장을 만들 권한이 없으면 관리자 계정으로 먼저 실행한다.

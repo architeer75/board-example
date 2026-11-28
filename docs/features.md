@@ -4,11 +4,10 @@
 
 ## 로그인 세션
 - 사용자 ID(`TB_BOARD_USER.USER_ID`, PK)가 곧 로그인 ID다. (VARCHAR(30), 대소문자 구분 없음)
-  게시글·댓글·첨부 파일·사용자의 `CREATED_BY` / `UPDATED_BY` 도 이 값이다. (2026.11.12 일련번호에서 변경 : `db/migration/V20261112_02__user_id_login_id.sql`)
+  게시글·댓글·첨부 파일·사용자의 `CREATED_BY` / `UPDATED_BY` 도 이 값이다.
   - 로그인 요청 : `POST /api/auth/v1/login` `{ "userId": "system", "password": "1" }`
   - 사용자 ID 는 바꿀 수 없다. (PK 이고 모든 등록자·수정자 컬럼이 참조한다)
 - 로그인(`#/login`)·회원 가입(`#/signup`) 화면을 뺀 모든 화면과 `/api/**` 는 로그인 세션이 필요하다. 샘플 데이터의 기존 사용자 비밀번호는 모두 `1` (예: `system` / `1`)
-  - 비밀번호 초기화 SQL: `db/migration/V20261109_01__login_password.sql` (`{bcrypt}` 해시)
 - API: `POST /api/auth/v1/login`, `POST /api/auth/v1/logout`, `GET /api/auth/v1/me`, 관리자 로그인 `POST /api/auth/v1/admin/login` (아래 "어드민" 절)
 - 로그인 화면에는 아이디/비밀번호 기본값이 없다. 사용자가 직접 입력한다.
   - `ID 기억하기`(기본 체크)로 로그인하면 그 아이디를 브라우저 localStorage(`board.rememberedLoginId`)에 저장해 다음에도 채운다. 체크를 풀고 로그인하면 지운다.
@@ -39,7 +38,7 @@
   - 자동 로그인 세션은 응답 `UserSessionVo.autoLogin = true` 다. 계정 상태·권한은 그때의 DB 값을 쓴다.
 - 쿠키 : `BOARD_REMEMBER_ME = "시리즈:토큰"` (둘 다 32바이트 무작위 값), `HttpOnly`, `SameSite=Lax`, `Path=/api`, 유지 기간 `remember-me-days`
   - `Secure` 는 요청이 HTTPS 일 때만 붙인다. (`RememberMeCookies`, [운영 구성](operation.md) "프로파일별 운영 구성" 절)
-- 토큰 저장 : `TB_BOARD_LOGIN_TOKEN` (`db/schema/tb_board_login_token.sql`, 기존 DB 는 `db/migration/V20261125_01__login_token.sql`)
+- 토큰 저장 : `TB_BOARD_LOGIN_TOKEN`
   - DB 에는 토큰의 SHA-256 해시만 저장한다. DB 가 유출돼도 쿠키를 만들 수 없다.
   - 자동 로그인할 때마다 토큰을 새 값으로 바꾼다. 시리즈는 맞는데 토큰이 다르면 누군가 쿠키를 복제해 먼저 쓴 것으로 보고 그 사용자의 토큰을 모두 지운다. (모든 기기에서 다시 로그인)
   - 세션이 끊긴 직후 화면이 동시에 여러 요청을 보내는 경우를 위해, 토큰을 바꾼 뒤 30초 동안은 직전 토큰도 받는다.
@@ -142,8 +141,7 @@
   - 주소 검색 : `GET /api/zipcode/v1/addresses?keyword=세종대로 209&page=1&size=10` (로그인 불필요, 형식이 틀리면 400 `ADDRESS_KEYWORD_INVALID`)
     검색어 해석은 `ZipcodeKeyword`, SQL 은 `sqlmap/{mysql,postgresql}/board/ZipcodeMapper.xml` (도로명 / 대표 지번 / 관련 지번을 UNION, 지번은 `TB_ZIPCODE_LEGAL_DONG` 으로 법정동코드를 찾는다)
     `TB_ZIPCODE` 인덱스는 이 검색이 쓰는 PK·도로명(`IDX_ZIPCODE_ROAD_NM`)·지번(`IDX_ZIPCODE_JIBUN`)만 둔다.
-    쓰지 않던 우편번호·도로명코드 인덱스는 `V20261128_01__zipcode_unused_index.sql` 로 지웠다. (`db/migration`, `db/postgresql/migration`)
-  - 주소 컬럼 : `db/migration/V20261112_01__user_address.sql` (`ZIPCODE`, `ADDRESS`, `ADDRESS_DETAIL`)
+    쓰지 않던 우편번호·도로명코드 인덱스는 두지 않는다.
 - 구현 : `UserController`, `UserService`/`UserServiceImpl`, `UserMapper`(`sqlmap/{mysql,postgresql}/board/UserMapper.xml`), `UserSignupVo`, `MyInfoUpdateVo`, `UserVo`,
   `ZipcodeController`, `ZipcodeService`/`ZipcodeServiceImpl`, `ZipcodeMapper`, `ZipcodeKeyword`, `ZipcodeVo`
   / 화면 `frontend/src/pages/SignupPage.tsx`, `UserDetailPage.tsx`, `MyInfoPage.tsx`, `frontend/src/components/AddressSearchModal.tsx`
@@ -176,7 +174,6 @@
   `<img src=".../photo?v={photoVersion}">` 로 받고 서버는 `Cache-Control: max-age=86400, private` 로 캐시하게 한다.
   사진이 바뀌면 버전이 바뀌어 주소가 달라지므로 새로 받는다. (같은 화면에서 잇달아 바꾸면 화면이 센 번호를 더 붙인다)
   한 번에 보내는 크기가 MySQL `max_allowed_packet`(8.0 기본 64MB)보다 크면 안 되므로 한도를 그 아래로 둔다.
-- DB : `db/schema/tb_board_user.sql`, 기존 DB 는 `db/migration/V20261126_01__user_photo.sql` (컬럼 추가 → 기존 사용자에게 기본 사진 → NOT NULL)
 - 구현 : `UserPhotoSupport`(기본 사진, 검증, Content-Type), `BoardUserPhotoProperties`, `UserController`/`UserService`, `AdminController`/`AdminService`
   / 화면 `components/UserPhoto.tsx`, `PhotoInput.tsx`, `UserPhotoEditor.tsx`, `utils/photo.ts`
 
@@ -209,7 +206,7 @@
   제목은 `[공지] ` 로 채워져 있다(머리말만 두면 제목이 없는 것으로 본다). 어드민의 글 수정은 일반 글 수정과 같다. (`PostFormPage.tsx`)
 - 최대 5개 (`BoardServiceImpl.MAX_PINNED_POSTS`, 프론트엔드 `MAX_PINNED_POSTS`). 초과하면 409 `PINNED_LIMIT_EXCEEDED`
   - 건수 확인은 `SELECT ... FOR UPDATE` 로 잠가 동시에 등록해도 5개를 넘지 않는다.
-- 컬럼 `TB_BOARD_POST.PINNED_YN` (마이그레이션 `db/migration/V20261110_01__pinned_post.sql`, 기존 `[공지]` 글 3건 전환 포함)
+- 컬럼 `TB_BOARD_POST.PINNED_YN`
 - API: `GET /api/board/v1/posts/pinned`. 등록/수정 요청의 `pinned`(true/false), 수정 시 생략하면 그대로 둔다.
 - 붙박이글은 일반 목록과 전체 글 수에서 빠지며 검색·정렬과 무관하게 항상 위에 작성일 내림차순(최신 글 먼저)으로 보인다.
 
@@ -229,7 +226,6 @@
   - 비밀번호 없이 비밀글로 등록·변경 400 `SECRET_PASSWORD_REQUIRED`, 형식 오류 400 `INVALID_INPUT`(`valid.secret.password`)
   - 비밀번호 확인 `POST /api/board/v1/posts/{postId}/secret/verify` `{ "password": "1234" }` → 200, 틀리면 403 `SECRET_PASSWORD_MISMATCH`
 - DB : `TB_BOARD_POST.SECRET_YN`, `SECRET_PASSWORD` (bcrypt 해시. 네 자리 숫자는 경우의 수가 1만 개뿐이라 DB 가 유출되어도 바로 풀리지 않도록 느린 해시를 쓴다)
-  기존 DB 는 `db/migration/V20261126_03__secret_post.sql`
   - 비밀번호를 여러 번 틀려도 막지 않는다. 네 자리 숫자는 하나씩 넣어 보면 풀 수 있으므로 내용을 확실히 지켜야 하는 글에는 맞지 않는다.
 - 구현 : `BoardServiceImpl` (`canReadWithoutPassword`, `prepareSecretPassword`, `verifySecretPassword`), `SessionUtils.unlockSecretPost`,
   화면 `PostFormPage`(비밀글 칸), `SecretPostPage`(비밀번호 입력), `PostDetailPage`(403 이면 비밀번호 화면으로)
@@ -256,8 +252,7 @@
   - 목록 응답은 답글을 행으로 펼친다. (`parentPostId` 가 있는 행) 붙박이글 응답은 붙박이글마다 `replies`(답글 목록)
   - 상세 응답에 `parentPostId`, `parentTitle`(답글이면 원글 제목), `replyCnt`(원글이면 답글 수)
   - 수정으로는 원글을 바꿀 수 없다. (보내도 무시한다)
-- DB : `TB_BOARD_POST.PARENT_POST_ID` (원글 POST_ID, 일반 게시글은 NULL, `IDX_POST_PARENT`, FK `FK_POST_PARENT`),
-  기존 DB 는 `db/migration/V20261126_02__reply_post.sql`
+- DB : `TB_BOARD_POST.PARENT_POST_ID` (원글 POST_ID, 일반 게시글은 NULL, `IDX_POST_PARENT`, FK `FK_POST_PARENT`)
 - 구현 : `BoardMapper.xml` (`sqlSearchConditions`, `selectReplyPosts`, `selectReplyPostsForExcel`, `softDeleteReplyPosts`),
   `BoardServiceImpl` (`attachReplies`, `checkReplyParent`, `checkPinned`), 화면 `PostListPage` / `AdminPostListPage` 의 `renderRow`·`pageRows`, `PostFormPage`(답글 쓰기), `PostDetailPage`(`답변하기`)
 
@@ -284,7 +279,6 @@
 
 ## 게시글 삭제 (논리 삭제)
 - 게시글 삭제는 행을 지우지 않고 `TB_BOARD_POST.DELETED_YN` 을 `N` → `Y` 로 바꾼다. 삭제 시각·삭제한 사용자는 `UPDATED_AT` / `UPDATED_BY` 에 남는다.
-  - 마이그레이션 `db/migration/V20261111_01__post_soft_delete.sql` (컬럼 위치: `PINNED_YN` 다음, 백업 `db/backup/board_db_20261111_before_post_soft_delete.sql`)
   - 목록·건수·붙박이글(최대 5개 계산 포함)·상세·엑셀 다운로드·댓글·첨부 파일 다운로드는 모두 `DELETED_YN = 'N'` 인 글만 본다. 삭제된 글은 404 `POST_NOT_FOUND`
   - 삭제된 글의 댓글과 첨부 파일(정보·물리 파일)은 그대로 남는다. 되살리려면 `DELETED_YN = 'N'` 으로 바꾸면 된다. 댓글 삭제는 지금처럼 실제 삭제다.
 - 관리자 일괄 삭제: 어드민 게시글 관리 목록의 번호 왼쪽 체크박스(헤더 체크박스 = 화면의 붙박이글 + 현재 페이지 글 모두 선택) → 글쓰기 오른쪽 `삭제`
@@ -322,7 +316,7 @@
 - 테스트용 엑셀 파일: `src/test/resources/excel/upload/` (정상·오류 사례별 파일과 예상 결과는 그 폴더의 `README.md`)
 
 ## 첨부 파일
-- 게시글 등록 시에만 첨부 가능 (댓글 불가). 테이블 DDL: `db/schema/tb_board_file.sql`
+- 게시글 등록 시에만 첨부 가능 (댓글 불가).
 - 저장 위치: `{board.file.upload-dir}/yyyy/MM/dd/{UNIX Epoch 초}.{원본 확장자}` (같은 초 충돌 시 `_1`, `_2` …)
 - 설정 (`application.yml`)
   - `board.file.upload-dir` : 프로파일별 저장 루트 (local/dev 는 `${user.home}/board/uploads`, 환경변수 `BOARD_UPLOAD_DIR` 로 변경 가능)
