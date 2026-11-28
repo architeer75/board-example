@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 28" width="132" height="28">
+  <path d="M3 6a2 2 0 0 1 2-2h18a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H11l-5 4v-4H5a2 2 0 0 1-2-2z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M8 10h12M8 14h8" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+  <text x="34" y="20.5" fill="#fff" font-family="'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif" font-size="18" font-weight="700" letter-spacing="-0.2">자유게시판</text>
+</svg>

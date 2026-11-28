@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#66737f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+  <!-- 게시글 목록의 첨부 파일 표시 : 세운 클립(U 자 고리 세 겹)을 45도 기울인다. -->
+  <g transform="rotate(45 12 12)">
+    <path d="M15.5 8v9.5a3.75 3.75 0 0 1-7.5 0V5.25a2.5 2.5 0 0 1 5 0V16"/>
+  </g>
+</svg>

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--
+    자동 로그인(로그인 상태 유지) 토큰 (TB_BOARD_LOGIN_TOKEN, 공통 컬럼 없음)
+    만료·사용 일시는 애플리케이션 시각으로 넣고 비교한다. (DB 와 애플리케이션 서버의 시간대가 달라도 어긋나지 않도록)
+-->
+<mapper namespace="com.example.base.mapper.LoginTokenMapper">
+
+    <sql id="tokenColumns">
+        SELECT T.SERIES
+             , T.USER_ID
+             , T.TOKEN_HASH
+             , T.PREV_TOKEN_HASH
+             , T.ROTATED_AT
+             , T.EXPIRES_AT
+             , T.LAST_USED_AT
+             , T.CLIENT_IP
+             , T.USER_AGENT
+          FROM TB_BOARD_LOGIN_TOKEN T
+         WHERE T.SERIES = #{series}
+    </sql>
+
+    <insert id="insertLoginToken" parameterType="LoginTokenVo">
+        INSERT INTO TB_BOARD_LOGIN_TOKEN (
+               SERIES
+             , USER_ID
+             , TOKEN_HASH
+             , EXPIRES_AT
+             , LAST_USED_AT
+             , CLIENT_IP
+             , USER_AGENT
+             , CREATED_AT
+        ) VALUES (
+               #{series}
+             , #{userId}
+             , #{tokenHash}
+             , #{expiresAt}
+             , #{lastUsedAt}
+             , #{clientIp}
+             , #{userAgent}
+             , NOW()
+        )
+    </insert>
+
+    <select id="selectLoginTokenForUpdate" resultType="LoginTokenVo">
+        <include refid="tokenColumns"/>
+           FOR UPDATE
+    </select>
+
+    <select id="selectLoginToken" resultType="LoginTokenVo">
+        <include refid="tokenColumns"/>
+    </select>
+
+    <!-- MySQL 은 SET 을 왼쪽부터 적용하므로 PREV_TOKEN_HASH 에 바꾸기 전 TOKEN_HASH 가 들어간다. -->
+    <update id="updateRotateLoginToken" parameterType="LoginTokenVo">
+        UPDATE TB_BOARD_LOGIN_TOKEN
+           SET PREV_TOKEN_HASH = TOKEN_HASH
+             , TOKEN_HASH      = #{tokenHash}
+             , ROTATED_AT      = #{rotatedAt}
+             , EXPIRES_AT      = #{expiresAt}
+             , LAST_USED_AT    = #{lastUsedAt}
+             , CLIENT_IP       = #{clientIp}
+             , USER_AGENT      = #{userAgent}
+         WHERE SERIES = #{series}
+    </update>
+
+    <delete id="deleteLoginToken">
+        DELETE FROM TB_BOARD_LOGIN_TOKEN
+         WHERE SERIES = #{series}
+    </delete>
+
+    <delete id="deleteLoginTokensByUser">
+        DELETE FROM TB_BOARD_LOGIN_TOKEN
+         WHERE USER_ID = #{userId}
+    </delete>
+
+    <delete id="deleteExpiredLoginTokens">
+        DELETE FROM TB_BOARD_LOGIN_TOKEN
+         WHERE USER_ID = #{userId}
+           AND EXPIRES_AT &lt; #{now}
+    </delete>
+
+</mapper>

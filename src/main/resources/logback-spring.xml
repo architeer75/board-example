@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration scan="true" scanPeriod="60 seconds">
+
+    <!-- 로그 파일 전체 경로 (application.yml 의 logging.file.name, 예: /logs001/example/board/board-dev.log) -->
+    <springProperty name="LOG_FILE" source="logging.file.name"/>
+
+    <!-- Include Spring Boot defaults (provides basic configurations) -->
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+    <contextListener class="ch.qos.logback.classic.jul.LevelChangePropagator">
+        <resetJUL>true</resetJUL>
+    </contextListener>
+
+    <!--
+        로그 패턴의 [%X{traceId}] 자리 : 요청 추적 ID (TraceIdFilter 가 MDC 에 넣는다, 값이 없으면 기본값 하이픈)
+          (XML 주석 안에는 하이픈 두 개를 연달아 쓸 수 없으므로 패턴 원문은 아래 pattern 태그를 본다)
+          - 같은 HTTP 요청에서 남는 로그(필터, 컨트롤러, 서비스, SQL)는 모두 같은 값이다.
+          - 응답 헤더 X-Correlation-Id 와 같은 값이므로 이 값으로 로그를 검색한다.
+          - 요청 밖의 로그(기동/종료, 스케줄러 등)는 - 로 찍힌다.
+    -->
+    <!-- Console Logging Setup -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <charset>UTF-8</charset>
+            <pattern>%cyan(%date{HH:mm:ss.SSS}) [%thread] [%X{traceId:--}] %highlight(%-5level) \(%file:%line\) %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- Shared Framework Log Settings (Applies to all environments) -->
+    <logger name="org.springframework" level="info"/>
+    <logger name="org.mybatis.spring" level="info"/>
+    <logger name="org.apache" level="info"/>
+    <logger name="com.zaxxer.hikari" level="info"/>
+    <logger name="io.swagger" level="info"/>
+    <!-- 기동 시 INFO 로그는 숨기되, 복호화 실패 같은 오류는 보이도록 warn 으로 둔다. -->
+    <logger name="com.ulisesbocchio.jasyptspringboot" level="warn"/>
+
+    <!-- SQL 로그 (p6spy, spy.properties 참고). prod 는 P6Spy 드라이버를 쓰지 않으며 root 도 warn 이다. -->
+    <logger name="p6spy" level="info"/>
+
+    <appender name="fileAppender" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <encoder>
+            <charset>UTF-8</charset>
+            <!-- 파일에는 색상(ANSI) 코드를 쓰지 않는다. -->
+            <pattern>%date{HH:mm:ss.SSS} [%thread] [%X{traceId:--}] %-5level \(%file:%line\) %msg%n</pattern>
+        </encoder>
+        <file>${LOG_FILE}</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <!-- 예: board-dev.log.20261108 -->
+            <fileNamePattern>${LOG_FILE}.%d{yyyyMMdd}</fileNamePattern>
+            <maxHistory>60</maxHistory>
+        </rollingPolicy>
+    </appender>
+
+    <!-- ==================== LOCAL ENVIRONMENT ==================== -->
+    <springProfile name="local">
+        <root level="info">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="fileAppender"/>
+        </root>
+    </springProfile>
+
+    <!-- ==================== DEV ENVIRONMENT ==================== -->
+    <springProfile name="dev">
+        <root level="info">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="fileAppender"/>
+        </root>
+    </springProfile>
+
+    <!-- ==================== PROD ENVIRONMENT ==================== -->
+    <springProfile name="prod">
+        <root level="warn">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="fileAppender"/>
+        </root>
+    </springProfile>
+
+    <!-- ==================== 그 외 프로파일 (테스트 등) : 로그가 사라지지 않도록 콘솔 출력 ==================== -->
+    <springProfile name="!local &amp; !dev &amp; !prod">
+        <root level="info">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </springProfile>
+
+</configuration>

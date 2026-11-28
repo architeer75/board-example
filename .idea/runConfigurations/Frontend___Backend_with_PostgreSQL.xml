@@ -1,0 +1,7 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Frontend + Backend with PostgreSQL" type="CompoundRunConfigurationType">
+    <toRun name="Frontend" type="js.build_tools.npm" />
+    <toRun name="Backend with PostgreSQL" type="SpringBootApplicationConfigurationType" />
+    <method v="2" />
+  </configuration>
+</component>

@@ -1,0 +1,292 @@
+#########################################################################
+## Common (default)                                                    ##
+#########################################################################
+spring:
+  application:
+    name: board
+  profiles:
+    default: local
+  jackson:
+    time-zone: Asia/Seoul
+  # 응답 메시지 언어 (메시지소스 message/messages*.properties, MessageSourceConfig / WebConfig.localeResolver 참고)
+  #   - accept-header : 요청마다 Accept-Language 헤더로 결정 (브라우저 언어 설정을 따른다).
+  #                     지원 언어(board.web.supported-locales)와 맞지 않거나 헤더가 없으면 locale 값을 쓴다.
+  #   - fixed         : 헤더와 관계없이 항상 locale 값을 쓴다.
+  #   - 실행 시 환경변수 SPRING_WEB_LOCALE, SPRING_WEB_LOCALE_RESOLVER 로 바꿀 수 있다.
+  web:
+    locale: ko
+    locale-resolver: accept-header
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  transaction:
+    default-timeout: 30
+  # 사용 DB 의 접속 정보를 고른다. (board.database.type, 프로파일마다 board.datasource.{mysql|postgresql} 에 둔다)
+  # 운영(prod)은 환경변수 BOARD_DB_URL 등을 그대로 쓰므로, URL 이 가리키는 DB 와 -Dusedb 를 맞춰 준다.
+  datasource:
+    url: ${board.datasource.${board.database.type}.url}
+    username: ${board.datasource.${board.database.type}.username}
+    password: ${board.datasource.${board.database.type}.password}
+    hikari:
+      data-source-properties:
+        # MySQL 드라이버가 JDBC Batch(엑셀 업로드의 MyBatis Batch INSERT)를 다건 INSERT 문 하나로 묶어 보낸다.
+        # 끄면 Batch 로 모아도 행마다 DB 왕복이 생긴다. (MySQL Connector/J 기본값 false)
+        # PostgreSQL 드라이버는 모르는 속성을 무시하고, 같은 일을 하는 reWriteBatchedInserts=true 를 접속 URL 에 넣는다.
+        rewriteBatchedStatements: true
+  servlet:
+    multipart:
+      # 파일 1개 한도는 board.file.max-size 를 그대로 따른다. (초과 시 413 FILE_SIZE_EXCEEDED)
+      max-file-size: ${board.file.max-size}
+      max-request-size: 100MB
+
+board:
+  database:
+    # 사용 DB : mysql(기본) 또는 postgresql. 실행할 때 JVM 시스템 속성 -Dusedb=postgresql 또는 환경변수 USEDB 로 고른다.
+    #   - MyBatis 는 sqlmap/{이 값}/ 아래의 매퍼 XML 만 읽는다. (mybatis.mapper-locations)
+    #   - 접속 정보는 board.datasource.{이 값}.* 을 쓴다. (spring.datasource)
+    #   - 두 값 외에는 기동하지 않는다. (BoardDatabaseProperties 검증)
+    type: ${usedb:mysql}
+  auth:
+    # 연속 로그인 실패(비밀번호 불일치) 몇 번에 계정을 잠글지 (기본 5, 0 이면 잠그지 않는다). 잠금 해제는 어드민 사용자 관리에서 한다.
+    max-login-fail: 5
+    # 자동 로그인(로그인 상태 유지) 유지 기간(일). 자동 로그인할 때마다 다시 늘어난다. (0 이면 자동 로그인을 쓰지 않는다)
+    # 쿠키 BOARD_REMEMBER_ME 는 HttpOnly, SameSite=Lax 이고, Secure 는 요청이 HTTPS 일 때만 붙인다. (RememberMeCookies)
+    remember-me-days: 14
+  web:
+    # 지원 언어: 한국어(기본), 영어, 독일어, 프랑스어, 중국어(간체), 일본어. 언어를 추가하면 messages_{언어}.properties 도 추가한다.
+    supported-locales: ko, en, de, fr, zh, ja
+  file:
+    # 첨부 파일 1개당 최대 크기 (기본 10MB). 저장 루트(upload-dir)는 프로파일별로 지정한다.
+    max-size: 10MB
+  user:
+    photo:
+      # 회원 사진(PNG, JPG) 최대 크기 (기본 10MB, 초과 시 413 PHOTO_SIZE_EXCEEDED). TB_BOARD_USER.PHOTO(MEDIUMBLOB, 최대 16MB)에 저장한다.
+      # multipart 파일 한도(board.file.max-size)를 먼저 거치므로 그보다 크게 잡아도 소용없다.
+      max-size: 10MB
+  excel:
+    # 엑셀 다운로드 최대 행 수 (기본 100,000, 초과 시 400 EXCEL_ROW_LIMIT_EXCEEDED). 엑셀 시트 한도는 1,048,575 행이다.
+    max-rows: 100000
+    upload:
+      # 엑셀 업로드로 한 번에 일괄 등록할 수 있는 최대 게시글 수 (초과 시 아무것도 등록하지 않고 400 EXCEL_UPLOAD_ROW_LIMIT_EXCEEDED)
+      max-rows: 100
+      # MyBatis Batch 로 모아서 DB 에 한 번에 보내는 행 수. 보낼 때마다 화면 진행 상황(총 N개 중 M개)이 갱신된다.
+      batch-size: 10
+
+server:
+  port: 8080
+  tomcat:
+    # 한도 초과 요청의 남은 본문을 읽어 버려야 브라우저가 연결 끊김 대신 오류 응답을 받는다.
+    max-swallow-size: 100MB
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+    # 로그인 세션 (SecurityConfig, AuthController 참고)
+    #   - timeout : 마지막 요청 후 이 시간 동안 요청이 없으면 세션이 만료되고 401 SESSION_EXPIRED 로 응답한다.
+    #   - cookie  : JSESSIONID 는 스크립트로 읽을 수 없고(http-only), 다른 사이트에서 보낸 요청에는 붙지 않는다(same-site=lax).
+    #               HTTP 로 접속하는 local(localhost)·dev(IP) 는 secure 를 켜지 않는다. (켜면 브라우저가 쿠키를 저장하지 않는다)
+    #               HTTPS(Nginx) 로 운영하는 prod 에서만 secure: true 다.
+    session:
+      timeout: 30m
+      tracking-modes: cookie
+      cookie:
+        http-only: true
+        same-site: lax
+  shutdown: graceful
+  error:
+    whitelabel:
+      enabled: false
+
+mybatis:
+  # 사용 DB(board.database.type)의 매퍼 XML 만 읽는다. 매퍼 인터페이스(Java)는 DB 와 관계없이 하나다.
+  mapper-locations: classpath:sqlmap/${board.database.type}/**/*.xml
+  type-aliases-package: com.example.board.domain, com.example.base.domain
+  configuration:
+    map-underscore-to-camel-case: true
+    jdbc-type-for-null: 'NULL'
+    # SQL 로그는 P6Spy(spy.properties)가 파라미터를 바인딩한 형태로 남기므로 MyBatis 자체 로그(Preparing/Parameters)는 끈다.
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+
+logging:
+  config: classpath:logback-spring.xml
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+---
+#########################################################################
+## Local Profile                                                       ##
+#########################################################################
+spring:
+  config:
+    activate:
+      on-profile: local
+  # 접속 정보(url/username/password)는 아래 board.datasource.{mysql|postgresql} 에서 사용 DB 의 것을 고른다.
+  datasource:
+    driver-class-name: com.p6spy.engine.spy.P6SpyDriver
+    hikari:
+      minimumIdle: 5
+      maximumPoolSize: 10
+      idleTimeout: 30000
+      maxLifetime: 1800000
+      connectionTimeout: 30000
+      leak-detection-threshold: 20000
+      poolName: HikariPool
+
+board:
+  # DB 접속 정보 : Jasypt 로 암호화 (실행 시 환경변수 JASYPT_ENCRYPTOR_PASSWORD 필요, JasyptConfig 참고)
+  datasource:
+    mysql:
+      url: jdbc:p6spy:mysql://localhost:33306/board_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+      username: board_user
+      password: p@ssW0rd
+    postgresql:
+      # PostgreSQL 18 (db/postgresql/schema). reWriteBatchedInserts : JDBC Batch INSERT 를 다건 INSERT 로 묶는다. (MySQL 의 rewriteBatchedStatements)
+      url: jdbc:p6spy:postgresql://localhost:55432/board_db?reWriteBatchedInserts=true
+      username: board_user
+      password: p@ssW0rd
+  cors:
+    # 프론트엔드 개발 서버 (frontend/vite.config.ts 의 server.port)
+    allowed-origins: http://localhost:9090,http://127.0.0.1:9090
+  file:
+    # 운영체제와 관계없이 사용자 홈 아래에 저장한다. (환경변수 BOARD_UPLOAD_DIR 로 변경 가능)
+    upload-dir: D:/ZIPDEV/uploads
+
+logging:
+  file:
+    name: D:/ZIPDEV/logs/board-local.log
+
+springdoc:
+  swagger-ui:
+    path: /api/swagger
+    tags-sorter: alpha
+    operations-sorter: method
+    disable-swagger-default-url: true
+    display-request-duration: true
+    defaultModelsExpandDepth: -1
+  api-docs:
+    path: /api/api-docs
+  default-consumes-media-type: application/json
+  default-produces-media-type: application/json
+  writer-with-default-pretty-printer: true
+
+management:
+  endpoint:
+    health:
+      show-details: always
+---
+#########################################################################
+## Dev Profile                                                         ##
+#########################################################################
+spring:
+  config:
+    activate:
+      on-profile: dev
+  # 접속 정보(url/username/password)는 아래 board.datasource.{mysql|postgresql} 에서 사용 DB 의 것을 고른다.
+  datasource:
+    driver-class-name: com.p6spy.engine.spy.P6SpyDriver
+    hikari:
+      minimumIdle: 5
+      maximumPoolSize: 10
+      idleTimeout: 30000
+      maxLifetime: 1800000
+      connectionTimeout: 30000
+      leak-detection-threshold: 20000
+      poolName: HikariPool
+
+board:
+  # DB 접속 정보 : Jasypt 로 암호화 (실행 시 환경변수 JASYPT_ENCRYPTOR_PASSWORD 필요, JasyptConfig 참고)
+  datasource:
+    mysql:
+      # 원본: jdbc:p6spy:mysql://192.168.0.88:3306/board_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+      url: ENC(tjemZl2Mvc4eXCQC/FbBFPG5YYjpZMm2u/ZfWuQLc4N7sOliweBNX9H2XV4AAxkkeU92KVHrwM+RvxwikCO64CZha0WNMVpXIH2z4yjmIBf0ZZ8TZTcrfWCKv5/lZ66MC0PMYxin8F8oUJkVN8gR+9N7jMRPcX5oFf093b+SFyLXLot+KIs3uveTmhbh4JrTe7WkZYcF+CWrhpcj7CRQ+ozsUWzvepqwBpyeEgim3qw=)
+      # 원본: board_user
+      username: ENC(0xnnllh/ED+ORicOb4/ZfK9CLdMCaORNf5Mp3fmi/fL/7M5vIzP2Mfz5esT3MSV0)
+      password: ENC(QMYE4e8DpbNUQoyjrsFfNyKgGYUMtVghzeHPBiNil1E6hVnEKWQJmn+q7LpOsirq)
+    postgresql:
+      # PostgreSQL 18 (db/postgresql/schema). reWriteBatchedInserts : JDBC Batch INSERT 를 다건 INSERT 로 묶는다.
+      # 원본: jdbc:p6spy:postgresql://192.168.0.88:5432/board_db?reWriteBatchedInserts=true
+      url: ENC(AL5v7/KGR0E4dTZnG/3UH6s0iG5e3DfFPyH4oX5UGfTcX3u49JwgXhGfLf2W/gf7915BP+tM+BGWP1LdqYYhFBcrGJ0p71BwjUf+2Go3K38rTryK37Db7MFh8o44VvYLcsoemmKMsp85SFi+5dvwgw==)
+      # 원본: board_user
+      username: ENC(pOd5QJWgvO+5KGo3KMMwR06e0y3Bj3KbTwjjQ6aJSkPr8PgM3YhNRzyq71q7JicQ)
+      password: ENC(ZrMcv9FOxsCNoZGWTGA7kEeOZAJTtZp2fF8fTkNX9dONiYkWdsgoHw8bp8GLqzB3)
+  cors:
+    # 프론트엔드 개발 서버 (frontend/vite.config.ts 의 server.port)
+    allowed-origins: http://localhost:9090,http://127.0.0.1:9090
+  file:
+    # 운영체제와 관계없이 사용자 홈 아래에 저장한다. (환경변수 BOARD_UPLOAD_DIR 로 변경 가능)
+    upload-dir: /app/board/uploads
+
+logging:
+  file:
+    name: /app/board/logs/board-dev.log
+
+springdoc:
+  swagger-ui:
+    path: /api/swagger
+    tags-sorter: alpha
+    operations-sorter: method
+    disable-swagger-default-url: true
+    display-request-duration: true
+    defaultModelsExpandDepth: -1
+  api-docs:
+    path: /api/api-docs
+  default-consumes-media-type: application/json
+  default-produces-media-type: application/json
+  writer-with-default-pretty-printer: true
+
+management:
+  endpoint:
+    health:
+      show-details: always
+---
+#########################################################################
+## Prod Profile                                                        ##
+#########################################################################
+spring:
+  config:
+    activate:
+      on-profile: prod
+  # 운영은 DB 접속 정보를 환경변수로 받는다. 드라이버는 URL(jdbc:mysql: / jdbc:postgresql:)로 정해지므로 적지 않는다.
+  # URL 이 가리키는 DB 와 -Dusedb 를 맞춘다. (PostgreSQL 은 URL 에 reWriteBatchedInserts=true 를 붙인다)
+  datasource:
+    url: #TBD
+    username: #TBD
+    password: #TBD
+
+# 운영 : 도메인(HTTPS)을 받는 Nginx 가 이 애플리케이션(8080, HTTP)으로 요청을 넘긴다. (README "프로파일별 운영 구성")
+server:
+  # Nginx 가 넘겨 준 X-Forwarded-For / X-Forwarded-Proto / Host 를 반영한다. (Tomcat RemoteIpValve)
+  #   - request.isSecure() 가 HTTPS 로 판단 → 자동 로그인 쿠키에 Secure 를 붙인다.
+  #   - 리다이렉트(/admin → /#/admin)가 https://도메인 으로 나간다.
+  #   - 접속 IP(로그인 로그, 세션의 userIp)가 Nginx 가 아니라 실제 클라이언트 IP 가 된다.
+  #   - 내부망(10.x, 192.168.x, 172.16~31.x, 127.x 등)의 프록시 헤더만 믿는다. Nginx 가 다른 주소면 server.tomcat.remoteip.internal-proxies 를 지정한다.
+  forward-headers-strategy: native
+  servlet:
+    session:
+      cookie:
+        # 운영은 HTTPS 로만 접속하므로 세션 쿠키를 HTTPS 에서만 보낸다.
+        secure: true
+
+board:
+  cors:
+    allowed-origins: #TBD
+  file:
+    upload-dir: #TBD
+
+logging:
+  file:
+    name: #TBD
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+management:
+  endpoint:
+    health:
+      show-details: never

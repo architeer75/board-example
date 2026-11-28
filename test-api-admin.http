@@ -1,0 +1,364 @@
+### ============================================================
+### board-app 어드민 REST API 테스트 (IntelliJ IDEA HTTP Client)
+###   - 위에서부터 순서대로 실행한다. 01-01 이 이번 실행에 쓸 시험 사용자(apiadmin + 시각)를 만들어 변수에 저장한다.
+###   - 관리자 로그인 : POST /api/auth/v1/admin/login (관리자 USER_ROLE = ADMIN 만 성공, 아니면 403 ADMIN_ONLY)
+###   - 어드민 API /api/admin/** 는 관리자만 호출한다. (로그인 안 됨 401, 일반 사용자 403 ADMIN_ONLY)
+###   - 샘플 사용자의 비밀번호는 모두 1 이다. system : 관리자(ADMIN), hungry_hamster / bear83 : 일반 사용자(USER)
+###   - 연속 로그인 실패 board.auth.max-login-fail(기본 5)회면 계정이 잠긴다. (05 에서 시험 사용자로 확인)
+###   - 사용자 삭제 API 는 없다. (로그인을 막을 때는 상태를 WITHDRAWN 으로 바꾼다) 실행할 때마다 시험 사용자가 남으므로 아래 SQL 로 지운다.
+###       UPDATE TB_BOARD_USER SET CREATED_BY = 'system', UPDATED_BY = NULL WHERE USER_ID LIKE 'apiadmin%';
+###       DELETE FROM TB_BOARD_USER WHERE USER_ID LIKE 'apiadmin%';
+### ============================================================
+@authUrl = http://localhost:8080/api/auth/v1
+@adminUrl = http://localhost:8080/api/admin/v1
+@userUrl = http://localhost:8080/api/user/v1
+@zipcodeUrl = http://localhost:8080/api/zipcode/v1
+
+### 00. 로그아웃 (로그인 안 된 상태에서 시작. 세션이 없어도 성공)
+POST {{authUrl}}/logout
+
+
+### ------------------------------------------------------------
+### 01. 준비 : 시험 사용자 가입
+### ------------------------------------------------------------
+
+### 01-01. 도로명주소 검색 → roadAddrMgtNo 저장, 시험 사용자 ID 생성
+GET {{zipcodeUrl}}/addresses?keyword=세종대로 209
+
+> {%
+    client.global.set("roadAddrMgtNo", response.body.data.content[0].roadAddrMgtNo);
+    var stamp = String(Date.now()).slice(-9);
+    client.global.set("testUserId", "apiadmin" + stamp);
+    client.global.set("testUserName", "어드민시험" + stamp);
+    client.log("testUserId = apiadmin" + stamp);
+%}
+
+
+### 01-02. 시험 사용자 가입 (201, USER / ACTIVE)
+POST {{userUrl}}/signup
+Content-Type: application/json
+
+{
+  "userId": "{{testUserId}}",
+  "password": "board1234",
+  "passwordConfirm": "board1234",
+  "userName": "{{testUserName}}",
+  "email": "{{testUserId}}@example.com",
+  "roadAddrMgtNo": "{{roadAddrMgtNo}}"
+}
+
+
+### ------------------------------------------------------------
+### 02. 관리자 로그인 (00-04)
+### ------------------------------------------------------------
+
+### 02-01. 로그인 안 된 상태로 어드민 API (401 LOGIN_REQUIRED)
+GET {{adminUrl}}/users
+
+
+### 02-02. 관리자 로그인 - 일반 사용자 (403 ADMIN_ONLY, 비밀번호는 맞지만 세션을 만들지 않는다)
+POST {{authUrl}}/admin/login
+Content-Type: application/json
+
+{
+  "userId": "hungry_hamster",
+  "password": "1"
+}
+
+
+### 02-03. 일반 로그인 후 어드민 API (403 ADMIN_ONLY)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "hungry_hamster",
+  "password": "1"
+}
+
+###
+GET {{adminUrl}}/users
+
+
+### 02-04. 관리자 로그인 (200, 기존 세션을 버리고 새 세션을 만든다)
+POST {{authUrl}}/admin/login
+Content-Type: application/json
+
+{
+  "userId": "system",
+  "password": "1"
+}
+
+> {%
+    client.test("관리자 로그인", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.data.userRole === "ADMIN", "userRole " + response.body.data.userRole);
+    });
+%}
+
+
+### ------------------------------------------------------------
+### 03. 사용자 목록·상세 (04-01, 04-02)
+### ------------------------------------------------------------
+
+### 03-01. 사용자 목록 (가입일 내림차순, 기본 15명)
+GET {{adminUrl}}/users
+
+
+### 03-02. 사용자 목록 - 검색 (아이디에 apiadmin 이 들어간 일반 사용자 중 정상 상태)
+GET {{adminUrl}}/users?userId=apiadmin&userRole=USER&userStatus=ACTIVE&page=1&size=20
+
+> {%
+    client.test("시험 사용자가 검색된다", function () {
+        var ids = response.body.data.content.map(function (u) { return u.userId; });
+        client.assert(ids.indexOf(client.global.get("testUserId")) >= 0, "ids " + ids);
+    });
+%}
+
+
+### 03-03. 사용자 목록 - 검색 조건 오류 (400 INVALID_INPUT : userStatus 는 ACTIVE|LOCKED|WITHDRAWN)
+GET {{adminUrl}}/users?userStatus=SLEEPING
+
+
+### 03-03-01. 사용자 목록 - 게시글 수 많은 순 정렬 (같으면 아이디 내림차순)
+GET {{adminUrl}}/users?sort=postCnt&order=desc
+
+> {%
+    client.test("게시글 수 내림차순", function () {
+        var c = response.body.data.content;
+        for (var i = 1; i < c.length; i++) {
+            client.assert(c[i - 1].postCnt >= c[i].postCnt, "순서 " + c[i - 1].postCnt + " < " + c[i].postCnt);
+        }
+    });
+%}
+
+
+### 03-03-02. 사용자 목록 - 정렬 조건 오류 (400 INVALID_INPUT : sort 는 허용된 컬럼만, PASSWORD 등은 정렬할 수 없다)
+GET {{adminUrl}}/users?sort=password
+
+
+### 03-04. 사용자 상세 (주소 전체, 로그인 실패 횟수, 게시글·댓글 수)
+GET {{adminUrl}}/users/{{testUserId}}
+
+
+### 03-05. 사용자 상세 - 없는 사용자 (404 USER_NOT_FOUND)
+GET {{adminUrl}}/users/nobody_here
+
+
+### ------------------------------------------------------------
+### 04. 권한·상태 변경 (04-03)
+### ------------------------------------------------------------
+
+### 04-01. 권한·상태 변경 - 탈퇴로 (200)
+PUT {{adminUrl}}/users/{{testUserId}}
+Content-Type: application/json
+
+{
+  "userRole": "USER",
+  "userStatus": "WITHDRAWN"
+}
+
+> {%
+    client.test("탈퇴로 바뀐다", function () {
+        client.assert(response.body.data.userStatus === "WITHDRAWN", "userStatus " + response.body.data.userStatus);
+        client.assert(response.body.data.updatedBy === "system", "updatedBy " + response.body.data.updatedBy);
+    });
+%}
+
+
+### 04-02. 권한·상태 변경 - 정상으로 되돌림 (200, 로그인 실패 횟수 0)
+PUT {{adminUrl}}/users/{{testUserId}}
+Content-Type: application/json
+
+{
+  "userRole": "USER",
+  "userStatus": "ACTIVE"
+}
+
+
+### 04-03. 권한·상태 변경 - 값 오류 (400 INVALID_INPUT : userRole 은 USER|ADMIN)
+PUT {{adminUrl}}/users/{{testUserId}}
+Content-Type: application/json
+
+{
+  "userRole": "SUPER",
+  "userStatus": "ACTIVE"
+}
+
+
+### 04-04. 권한·상태 변경 - 자기 자신 (400 ADMIN_SELF_CHANGE_NOT_ALLOWED)
+PUT {{adminUrl}}/users/system
+Content-Type: application/json
+
+{
+  "userRole": "USER",
+  "userStatus": "ACTIVE"
+}
+
+
+### 04-05. 잠금 해제 - 잠기지 않은 사용자 (409 USER_NOT_LOCKED)
+POST {{adminUrl}}/users/{{testUserId}}/unlock
+
+
+### ------------------------------------------------------------
+### 05. 연속 로그인 실패로 잠금 → 잠금 해제 (04-04)
+###     05-01 ~ 05-05 : 비밀번호 불일치 5회 (각 401 LOGIN_FAILED). 5회째에 USER_STATUS = LOCKED
+### ------------------------------------------------------------
+
+### 05-01. 로그인 실패 1회 (401 LOGIN_FAILED)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "{{testUserId}}",
+  "password": "wrong-password"
+}
+
+
+### 05-02. 로그인 실패 2회 (401 LOGIN_FAILED)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "{{testUserId}}",
+  "password": "wrong-password"
+}
+
+
+### 05-03. 로그인 실패 3회 (401 LOGIN_FAILED)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "{{testUserId}}",
+  "password": "wrong-password"
+}
+
+
+### 05-04. 로그인 실패 4회 (401 LOGIN_FAILED)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "{{testUserId}}",
+  "password": "wrong-password"
+}
+
+
+### 05-05. 로그인 실패 5회 (401 LOGIN_FAILED, 이때 잠긴다)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "{{testUserId}}",
+  "password": "wrong-password"
+}
+
+
+### 05-06. 잠긴 계정은 비밀번호가 맞아도 로그인할 수 없다 (403 ACCOUNT_UNAVAILABLE)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "{{testUserId}}",
+  "password": "board1234"
+}
+
+
+### 05-07. 관리자 로그인 (05-01 ~ 05-06 은 세션을 바꾸지 않지만, 다른 요청을 섞어 실행했을 수 있으므로 다시 로그인)
+POST {{authUrl}}/admin/login
+Content-Type: application/json
+
+{
+  "userId": "system",
+  "password": "1"
+}
+
+
+### 05-08. 잠긴 사용자로 검색 (userStatus=LOCKED)
+GET {{adminUrl}}/users?userId={{testUserId}}&userStatus=LOCKED
+
+> {%
+    client.test("잠겼다", function () {
+        client.assert(response.body.data.totalCount === 1, "totalCount " + response.body.data.totalCount);
+        client.assert(response.body.data.content[0].loginFailCnt === 5, "loginFailCnt " + response.body.data.content[0].loginFailCnt);
+    });
+%}
+
+
+### 05-09. 잠금 해제 (200, ACTIVE / loginFailCnt 0)
+POST {{adminUrl}}/users/{{testUserId}}/unlock
+
+> {%
+    client.test("잠금 해제", function () {
+        client.assert(response.body.data.userStatus === "ACTIVE", "userStatus " + response.body.data.userStatus);
+        client.assert(response.body.data.loginFailCnt === 0, "loginFailCnt " + response.body.data.loginFailCnt);
+    });
+%}
+
+
+### ------------------------------------------------------------
+### 06. 일반 사용자 화면에서 바뀐 상태 확인
+### ------------------------------------------------------------
+
+### 06-01. 잠금 해제한 시험 사용자로 로그인 (200)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "{{testUserId}}",
+  "password": "board1234"
+}
+
+
+### ------------------------------------------------------------
+### 07. 사용자 사진 (PUT·DELETE /users/{userId}/photo, 사진 보기는 회원 API GET /api/user/v1/users/{userId}/photo)
+### ------------------------------------------------------------
+
+### 07-01. 관리자 로그인
+POST {{authUrl}}/admin/login
+Content-Type: application/json
+
+{
+  "userId": "system",
+  "password": "1"
+}
+
+
+### 07-02. 시험 사용자 사진 변경 (200, photoVersion 이 바뀐다)
+PUT {{adminUrl}}/users/{{testUserId}}/photo
+Content-Type: multipart/form-data; boundary=BoardBoundary
+
+--BoardBoundary
+Content-Disposition: form-data; name="photo"; filename="photo.png"
+Content-Type: image/png
+
+< ./frontend/src/assets/images/default-photo.png
+--BoardBoundary--
+
+> {%
+    client.test("200 OK", function () { client.assert(response.status === 200, "status " + response.status); });
+%}
+
+
+### 07-03. 시험 사용자 사진 조회 (200 image/png)
+GET {{userUrl}}/users/{{testUserId}}/photo
+
+
+### 07-04. 사진이 아닌 파일 (400 PHOTO_INVALID_TYPE : 확장자는 .jpg 지만 내용이 텍스트)
+PUT {{adminUrl}}/users/{{testUserId}}/photo
+Content-Type: multipart/form-data; boundary=BoardBoundary
+
+--BoardBoundary
+Content-Disposition: form-data; name="photo"; filename="photo.jpg"
+Content-Type: image/jpeg
+
+이 파일은 그림이 아니다.
+--BoardBoundary--
+
+
+### 07-05. 시험 사용자 사진을 기본 사진으로 (200)
+DELETE {{adminUrl}}/users/{{testUserId}}/photo
+
+
+### 07-06. 없는 사용자 사진을 기본 사진으로 (404 USER_NOT_FOUND)
+DELETE {{adminUrl}}/users/no_such_user/photo

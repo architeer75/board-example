@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.board.mapper.UserMapper">
+
+    <!-- 사용자 ID(= 로그인 ID) 사용 여부 (USER_ID 는 ascii_general_ci 이므로 대소문자 구분 없이 찾는다) -->
+    <select id="existsUserId" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM TB_BOARD_USER WHERE USER_ID = #{userId})
+    </select>
+
+    <select id="existsUserName" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM TB_BOARD_USER WHERE USER_NAME = #{userName})
+    </select>
+
+    <select id="existsEmail" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM TB_BOARD_USER WHERE EMAIL = #{email})
+    </select>
+
+    <!--
+        회원 가입 : 권한은 항상 USER, 상태는 ACTIVE (바로 로그인할 수 있다)
+        등록자(CREATED_BY)는 가입한 본인(USER_ID)이다. 같은 행을 참조하는 INSERT 는 FK 검사를 통과한다.
+        사진(PHOTO, MEDIUMBLOB)은 올린 파일이나 기본 사진의 byte[] 다. jdbcType 을 적지 않으면 MyBatis 가
+        ByteArrayTypeHandler(setBytes)로 넘긴다. (P6Spy 는 excludebinary=true 라 SQL 로그에 내용을 찍지 않는다)
+    -->
+    <insert id="insertUser" parameterType="UserSignupVo">
+        INSERT INTO TB_BOARD_USER (
+               USER_ID
+             , PASSWORD
+             , USER_NAME
+             , EMAIL
+             , ZIPCODE
+             , ADDRESS
+             , ADDRESS_DETAIL
+             , PHOTO
+             , USER_ROLE
+             , USER_STATUS
+             , PASSWORD_CHANGED_AT
+             , CREATED_AT
+             , CREATED_BY
+             ) VALUES (
+               #{userId}
+             , #{password}
+             , #{userName}
+             , #{email}
+             , #{zipcode}
+             , #{address}
+             , #{addressDetail}
+             , #{photo}
+             , 'USER'
+             , 'ACTIVE'
+             , NOW()
+             , NOW()
+             , #{userId}
+             )
+    </insert>
+
+    <!-- 개인정보 수정 : 본인을 뺀 다른 사용자가 쓰는 이메일인지 (자기 이메일을 그대로 두면 중복이 아니다) -->
+    <select id="existsEmailOfOthers" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM TB_BOARD_USER WHERE EMAIL = #{email} AND USER_ID &lt;&gt; #{userId})
+    </select>
+
+    <!-- 개인정보 수정 : 현재 비밀번호 확인용 해시 ({bcrypt}...) -->
+    <select id="selectPassword" resultType="string">
+        SELECT PASSWORD
+          FROM TB_BOARD_USER
+         WHERE USER_ID = #{userId}
+    </select>
+
+    <!--
+        개인정보 수정 : 이메일, 상세 주소는 항상 바꾼다.
+        우편번호·기본 주소는 새 주소를 고른 경우(address 있음)에만, 비밀번호는 새 비밀번호가 있을 때만 바꾼다.
+    -->
+    <update id="updateMyInfo" parameterType="MyInfoUpdateVo">
+        UPDATE TB_BOARD_USER
+           SET EMAIL               = #{email}
+        <if test="address != null">
+             , ZIPCODE             = #{zipcode}
+             , ADDRESS             = #{address}
+        </if>
+             , ADDRESS_DETAIL      = #{addressDetail}
+        <if test="password != null">
+             , PASSWORD            = #{password}
+             , PASSWORD_CHANGED_AT = NOW()
+        </if>
+             , UPDATED_AT          = NOW()
+             , UPDATED_BY          = #{updatedBy}
+         WHERE USER_ID = #{userId}
+    </update>
+
+    <!--
+        회원 정보 : 사진(PHOTO)은 최대 10MB 이므로 여기서 읽지 않는다. (selectPhoto 로 따로 읽는다)
+        사진 버전은 마지막 수정 시각(없으면 가입 시각)의 초 값이다. 사진 외의 정보가 바뀌어도 올라가지만
+        화면이 사진을 한 번 더 받을 뿐이므로 사진 수정 시각 컬럼을 따로 두지 않는다.
+    -->
+    <select id="selectUser" resultType="UserVo">
+        SELECT USER_ID
+             , USER_NAME
+             , EMAIL
+             , ZIPCODE
+             , ADDRESS
+             , ADDRESS_DETAIL
+             , USER_ROLE
+             , USER_STATUS
+             , CREATED_AT
+             , UNIX_TIMESTAMP(COALESCE(UPDATED_AT, CREATED_AT)) AS PHOTO_VERSION
+          FROM TB_BOARD_USER
+         WHERE USER_ID = #{userId}
+    </select>
+
+    <!-- 회원 사진 (BLOB → byte[], resultType _byte[] 는 기본형 배열 byte[] 의 별칭이다) -->
+    <select id="selectPhoto" resultType="_byte[]">
+        SELECT PHOTO
+          FROM TB_BOARD_USER
+         WHERE USER_ID = #{userId}
+    </select>
+
+    <!-- 회원 사진 변경 (본인의 개인정보 수정, 어드민 사용자 관리, 기본 사진으로 되돌리기) -->
+    <update id="updatePhoto">
+        UPDATE TB_BOARD_USER
+           SET PHOTO      = #{photo}
+             , UPDATED_AT = NOW()
+             , UPDATED_BY = #{updatedBy}
+         WHERE USER_ID = #{userId}
+    </update>
+
+</mapper>

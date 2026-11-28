@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.board.mapper.ZipcodeMapper">
+
+    <!--
+        도로명주소 검색 (검색어 해석: ZipcodeKeyword)
+          1) 도로명 : ROAD_NM 앞부분 일치 + 건물번호               (IDX_ZIPCODE_ROAD_NM)        산 지번이면 찾지 않는다.
+          2) 지번   : 동·리 이름 → 법정동코드(TB_ZIPCODE_LEGAL_DONG) + 대표 지번   (IDX_ZIPCODE_JIBUN)
+          3) 지번   : 같은 법정동코드 + 관련 지번(TB_ZIPCODE_JIBUN)                  (IDX_ZIPCODE_JIBUN_JIBUN)
+          세 결과를 UNION 으로 합쳐(같은 건물은 한 번) 시도·시군구·도로명·건물번호 순으로 정렬한다.
+          지역 낱말(시도·시군구·읍면동)은 모두 맞아야 한다. 시군구는 '수원시 장안구' 처럼 두 낱말일 수 있어 가운데 일치로 찾는다.
+
+        성능 : TB_ZIPCODE 는 압축 테이블(ROW_FORMAT=COMPRESSED)이라 행을 읽는 비용이 크다.
+          - UNION 은 도로명주소관리번호(PK)만 모은다. 2) 3) 은 인덱스만 읽고(커버링 인덱스) 행을 읽지 않는다.
+          - 목록은 모은 PK 로 TB_ZIPCODE 를 다시 조인해 정렬한다. (지연 조인, 넓은 컬럼을 UNION 중복 제거에 쓰지 않는다)
+          - 건수는 PK 만 센다.
+    -->
+    <sql id="regionCondition">
+        <foreach collection="q.regions" item="region">
+           AND (${alias}.SIDO_NM LIKE CONCAT(#{region}, '%')
+                OR ${alias}.SIGUNGU_NM LIKE CONCAT('%', #{region}, '%')
+                OR ${alias}.LEGAL_EMD_NM = #{region})
+        </foreach>
+    </sql>
+
+    <sql id="legalDongCodes">
+        SELECT D.LEGAL_DONG_CD
+          FROM TB_ZIPCODE_LEGAL_DONG D
+         WHERE (D.LEGAL_EMD_NM LIKE CONCAT(#{q.name}, '%') OR D.LEGAL_RI_NM LIKE CONCAT(#{q.name}, '%'))
+        <include refid="regionCondition"><property name="alias" value="D"/></include>
+    </sql>
+
+    <!-- 지번 조건 (alias = TB_ZIPCODE 또는 TB_ZIPCODE_JIBUN 의 별칭, 지역 조건은 법정동 목록에서 거른다) -->
+    <sql id="jibunCondition">
+         WHERE ${alias}.LEGAL_DONG_CD IN (<include refid="legalDongCodes"/>)
+           AND ${alias}.MOUNTAIN_YN = <choose><when test="q.mountain">'Y'</when><otherwise>'N'</otherwise></choose>
+        <if test="q.mainNo != null">
+           AND ${alias}.JIBUN_MAIN_NO = #{q.mainNo}
+        </if>
+        <if test="q.subNo != null">
+           AND ${alias}.JIBUN_SUB_NO = #{q.subNo}
+        </if>
+    </sql>
+
+    <!-- 검색 결과 도로명주소관리번호 (같은 건물은 한 번) -->
+    <sql id="matchedIds">
+        <if test="!q.mountain">
+        SELECT Z.ROAD_ADDR_MGT_NO
+          FROM TB_ZIPCODE Z
+         WHERE Z.ROAD_NM LIKE CONCAT(#{q.name}, '%')
+        <if test="q.mainNo != null">
+           AND Z.BULD_MAIN_NO = #{q.mainNo}
+        </if>
+        <if test="q.subNo != null">
+           AND Z.BULD_SUB_NO = #{q.subNo}
+        </if>
+        <include refid="regionCondition"><property name="alias" value="Z"/></include>
+         UNION
+        </if>
+        SELECT Z.ROAD_ADDR_MGT_NO
+          FROM TB_ZIPCODE Z
+        <include refid="jibunCondition"><property name="alias" value="Z"/></include>
+         UNION
+        SELECT J.ROAD_ADDR_MGT_NO
+          FROM TB_ZIPCODE_JIBUN J
+        <include refid="jibunCondition"><property name="alias" value="J"/></include>
+    </sql>
+
+    <select id="selectAddresses" resultType="ZipcodeVo">
+        SELECT Z.ROAD_ADDR_MGT_NO
+             , Z.ZIPCODE
+             , Z.ROAD_ADDR
+             , Z.JIBUN_ADDR
+             , Z.SIGUNGU_BULD_NM AS BUILDING_NAME
+             , Z.LEGAL_EMD_NM
+             , Z.LEGAL_RI_NM
+          FROM (<include refid="matchedIds"/>) M
+         INNER JOIN TB_ZIPCODE Z
+            ON Z.ROAD_ADDR_MGT_NO = M.ROAD_ADDR_MGT_NO
+         ORDER BY Z.SIDO_NM, Z.SIGUNGU_NM, Z.ROAD_NM, Z.UNDERGROUND_CD, Z.BULD_MAIN_NO, Z.BULD_SUB_NO, Z.ROAD_ADDR_MGT_NO
+         LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="selectAddressesCnt" resultType="long">
+        SELECT COUNT(*)
+          FROM (<include refid="matchedIds"/>) M
+    </select>
+
+    <select id="selectAddress" resultType="ZipcodeVo">
+        SELECT Z.ROAD_ADDR_MGT_NO
+             , Z.ZIPCODE
+             , Z.ROAD_ADDR
+             , Z.JIBUN_ADDR
+             , Z.SIGUNGU_BULD_NM AS BUILDING_NAME
+             , Z.LEGAL_EMD_NM
+             , Z.LEGAL_RI_NM
+          FROM TB_ZIPCODE Z
+         WHERE Z.ROAD_ADDR_MGT_NO = #{roadAddrMgtNo}
+    </select>
+
+</mapper>

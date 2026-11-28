@@ -1,0 +1,7 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Frontend + Backend with MySQL" type="CompoundRunConfigurationType">
+    <toRun name="Frontend" type="js.build_tools.npm" />
+    <toRun name="Backend with MySQL" type="SpringBootApplicationConfigurationType" />
+    <method v="2" />
+  </configuration>
+</component>

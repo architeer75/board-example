@@ -1,0 +1,182 @@
+### ============================================================
+### board-app 자동 로그인(로그인 상태 유지) REST API 테스트 (IntelliJ IDEA HTTP Client)
+###   - 위에서부터 순서대로 실행한다. 샘플 사용자의 비밀번호는 모두 1 이다. (bear83 : 일반, system : 관리자)
+###   - 세션이 끊긴 브라우저를 흉내 내려고 "# @no-cookie-jar" 요청에는 쿠키 저장소를 쓰지 않고
+###     자동 로그인 쿠키(BOARD_REMEMBER_ME)만 Cookie 헤더로 직접 보낸다. (JSESSIONID 없음 = 세션 없음)
+###   - 쿠키 복제 감지(직전 토큰을 30초 뒤에 다시 쓰면 그 사용자의 토큰을 모두 지움)는 기다려야 하므로
+###     단위 테스트(LoginTokenServiceImplTest)로 확인한다.
+###   - HTTP(localhost) 로 실행하므로 쿠키에 Secure 가 붙지 않는다. HTTPS(prod) 에서만 붙는다.
+### ============================================================
+@authUrl = http://localhost:8080/api/auth/v1
+@adminUrl = http://localhost:8080/api/admin/v1
+@boardUrl = http://localhost:8080/api/board/v1
+
+### 00. 로그아웃 (이전 실행의 세션·자동 로그인 토큰 정리. 세션이 없어도 성공)
+POST {{authUrl}}/logout
+
+
+### ------------------------------------------------------------
+### 01. 로그인 상태 유지로 로그인 → 세션 없이 자동 로그인
+### ------------------------------------------------------------
+
+### 01-01. 로그인 - 로그인 상태 유지 (200, 응답에 Set-Cookie: BOARD_REMEMBER_ME)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "bear83",
+  "password": "1",
+  "rememberMe": true
+}
+
+> {%
+    var cookie = response.headers.valuesOf("Set-Cookie").filter(function (v) {
+        return v.indexOf("BOARD_REMEMBER_ME=") === 0;
+    })[0];
+    client.test("자동 로그인 쿠키 발급", function () {
+        client.assert(cookie !== undefined, "BOARD_REMEMBER_ME 없음");
+        client.assert(cookie.indexOf("HttpOnly") > 0, "HttpOnly 없음 : " + cookie);
+        client.assert(cookie.indexOf("SameSite=Lax") > 0, "SameSite=Lax 없음 : " + cookie);
+        client.assert(cookie.indexOf("Path=/api") > 0, "Path=/api 아님 : " + cookie);
+        client.assert(cookie.indexOf("Secure") < 0, "HTTP 인데 Secure 가 붙음 : " + cookie);
+        client.assert(response.body.data.autoLogin === false, "직접 로그인은 autoLogin=false");
+    });
+    client.global.set("rememberMe1", cookie.split(";")[0].substring("BOARD_REMEMBER_ME=".length));
+%}
+
+
+### 01-02. 세션 없이 자동 로그인 쿠키만 보냄 (200, autoLogin=true, 토큰이 바뀐 새 쿠키를 내려 준다)
+# @no-cookie-jar
+GET {{authUrl}}/me
+Cookie: BOARD_REMEMBER_ME={{rememberMe1}}
+
+> {%
+    var cookie = response.headers.valuesOf("Set-Cookie").filter(function (v) {
+        return v.indexOf("BOARD_REMEMBER_ME=") === 0;
+    })[0];
+    client.test("자동 로그인", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.data.userId === "bear83", "userId " + response.body.data.userId);
+        client.assert(response.body.data.autoLogin === true, "autoLogin " + response.body.data.autoLogin);
+        client.assert(cookie !== undefined, "새 쿠키 없음");
+    });
+    var value = cookie.split(";")[0].substring("BOARD_REMEMBER_ME=".length);
+    client.test("토큰이 바뀐다 (시리즈는 그대로)", function () {
+        client.assert(value !== client.global.get("rememberMe1"), "토큰이 그대로다");
+        client.assert(value.split(":")[0] === client.global.get("rememberMe1").split(":")[0], "시리즈가 바뀌었다");
+    });
+    client.global.set("rememberMe2", value);
+%}
+
+
+### 01-03. 바로 직전 쿠키로 다시 요청 (200 : 바꾼 뒤 30초 동안은 동시 요청으로 보고 받아 준다. 새 쿠키는 내려 주지 않는다)
+# @no-cookie-jar
+GET {{authUrl}}/me
+Cookie: BOARD_REMEMBER_ME={{rememberMe1}}
+
+> {%
+    client.test("직전 토큰 허용", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        var cookies = response.headers.valuesOf("Set-Cookie").filter(function (v) {
+            return v.indexOf("BOARD_REMEMBER_ME=") === 0;
+        });
+        client.assert(cookies.length === 0, "새 쿠키를 내려 주면 안 된다");
+    });
+%}
+
+
+### 01-04. 새 쿠키로 게시글 목록 (200, 자동 로그인 후 일반 API 도 그대로 동작)
+# @no-cookie-jar
+GET {{boardUrl}}/posts?page=1&size=5
+Cookie: BOARD_REMEMBER_ME={{rememberMe2}}
+
+> {%
+    var cookie = response.headers.valuesOf("Set-Cookie").filter(function (v) {
+        return v.indexOf("BOARD_REMEMBER_ME=") === 0;
+    })[0];
+    client.global.set("rememberMe3", cookie.split(";")[0].substring("BOARD_REMEMBER_ME=".length));
+%}
+
+
+### 01-05. 형식이 틀린 쿠키 (401 LOGIN_REQUIRED, 쿠키를 지우라는 Set-Cookie: BOARD_REMEMBER_ME=; Max-Age=0)
+# @no-cookie-jar
+GET {{authUrl}}/me
+Cookie: BOARD_REMEMBER_ME=not-a-token
+
+
+### 01-06. 로그인 상태 유지 없이 다시 로그인 (200, 이 브라우저의 자동 로그인 토큰을 지우고 쿠키도 지운다)
+#        쿠키 저장소에 01-01 의 쿠키가 있다. 토큰은 바뀌었어도 시리즈가 같으므로 그 토큰 행이 지워진다.
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "bear83",
+  "password": "1",
+  "rememberMe": false
+}
+
+
+### 01-07. 지워진 토큰으로 자동 로그인 (401 LOGIN_REQUIRED)
+# @no-cookie-jar
+GET {{authUrl}}/me
+Cookie: BOARD_REMEMBER_ME={{rememberMe3}}
+
+
+### ------------------------------------------------------------
+### 02. 관리자 : 자동 로그인 세션은 관리자 기능을 쓸 수 없다
+### ------------------------------------------------------------
+
+### 02-01. 관리자 로그인 상태 유지로 일반 로그인 (200)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "system",
+  "password": "1",
+  "rememberMe": true
+}
+
+> {%
+    var cookie = response.headers.valuesOf("Set-Cookie").filter(function (v) {
+        return v.indexOf("BOARD_REMEMBER_ME=") === 0;
+    })[0];
+    client.global.set("adminRememberMe", cookie.split(";")[0].substring("BOARD_REMEMBER_ME=".length));
+%}
+
+
+### 02-02. 자동 로그인 세션으로 어드민 API (403 ADMIN_REAUTH_REQUIRED)
+# @no-cookie-jar
+GET {{adminUrl}}/users
+Cookie: BOARD_REMEMBER_ME={{adminRememberMe}}
+
+
+### 02-03. 관리자 로그인으로 다시 확인 (200, 02-01 의 직접 로그인 세션을 새 세션으로 바꾼다)
+POST {{authUrl}}/admin/login
+Content-Type: application/json
+
+{
+  "userId": "system",
+  "password": "1"
+}
+
+
+### 02-04. 관리자 로그인 후 어드민 API (200)
+GET {{adminUrl}}/users
+
+
+### ------------------------------------------------------------
+### 03. 로그아웃하면 자동 로그인도 풀린다
+### ------------------------------------------------------------
+
+### 03-01. 로그아웃 (쿠키 저장소의 BOARD_REMEMBER_ME 토큰을 지우고 쿠키도 지운다)
+POST {{authUrl}}/logout
+
+
+### 03-02. 로그아웃한 쿠키로 자동 로그인 (401 LOGIN_REQUIRED, 토큰이 없다)
+# @no-cookie-jar
+GET {{authUrl}}/me
+Cookie: BOARD_REMEMBER_ME={{adminRememberMe}}
+
+
+### 03-03. 정리 : 로그아웃
+POST {{authUrl}}/logout

@@ -1,0 +1,17 @@
+# 운영체제와 관계없이 저장소에는 LF 로 저장하고, 체크아웃도 LF 로 한다. (.editorconfig, Spotless lineEndings=UNIX 와 동일)
+# Windows 의 core.autocrlf=true 로 CRLF 가 되면 spotlessCheck(Gradle check, Maven validate)가 실패한다.
+* text=auto eol=lf
+
+# Windows 배치 파일은 CRLF 여야 cmd 에서 정상 동작한다.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 바이너리
+*.jar binary
+*.woff2 binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.xlsx binary
+*.docx binary
+*.pdf binary

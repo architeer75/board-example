@@ -1,0 +1,108 @@
+### ============================================================
+### board-app 도로명주소(우편번호) 검색 REST API 테스트 (IntelliJ IDEA HTTP Client)
+###   - 회원 가입 화면의 주소 검색 팝업이 쓰는 API 다. 로그인 없이 호출한다.
+###   - keyword : '도로명 + 건물번호' 또는 '동·리 + 지번'. 앞에 시도·시군구를 붙여 좁힐 수 있다. (최대 50자)
+###       예) 세종대로 209 / 세종대로209 / 종로구 세종대로 209 / 세종로 77-6 / 청운동 산 1-1
+###       번호를 빼면 그 도로·동의 모든 건물. 산 지번은 '산' 앞을 띄어 쓴다. ('남산 1' 은 이름 남산)
+###   - page 1부터, size 최대 50 (기본 10). 시도·시군구·도로명·건물번호 순으로 정렬한다.
+###   - 응답 content[] : roadAddrMgtNo(회원 가입 시 보내는 값), zipcode, roadAddr, roadAddrRef(참고항목), jibunAddr, buildingName
+###   - 데이터 : TB_ZIPCODE (주소 DB 전체분, 적재는 db/tools/README.md)
+### ============================================================
+@zipcodeUrl = http://localhost:8080/api/zipcode/v1
+
+### 01-01. 도로명 + 건물번호 (1건 : 03171 서울특별시 종로구 세종대로 209 (세종로, 정부서울청사))
+GET {{zipcodeUrl}}/addresses?keyword=세종대로 209
+
+> {%
+    client.test("200", function () { client.assert(response.status === 200, "status " + response.status); });
+    client.test("우편번호 03171", function () { client.assert(response.body.data.content[0].zipcode === "03171"); });
+%}
+
+
+### 01-02. 도로명과 번호를 붙여 써도 된다
+GET {{zipcodeUrl}}/addresses?keyword=세종대로209
+
+
+### 01-03. 시군구를 앞에 붙여 좁히기
+GET {{zipcodeUrl}}/addresses?keyword=종로구 세종대로 209
+
+
+### 01-04. 시도 줄임말 (충북 → 충청북도)
+GET {{zipcodeUrl}}/addresses?keyword=충북 상당로 155
+
+
+### 01-04-01. 두 낱말 시군구 (수원시 장안구)
+GET {{zipcodeUrl}}/addresses?keyword=경기 수원시 장안구 경수대로 1079
+
+
+### 01-05. 숫자가 들어간 도로명 (강남대로94길 15)
+GET {{zipcodeUrl}}/addresses?keyword=강남대로94길 15
+
+
+### 01-06. 지하 건물 (사직로 지하 130 : 3호선 경복궁역)
+GET {{zipcodeUrl}}/addresses?keyword=사직로 130
+
+
+### ------------------------------------------------------------
+### 02. 지번으로 찾기 (대표 지번 + 관련 지번)
+### ------------------------------------------------------------
+
+### 02-01. 동 + 지번 (세종로 77-6 → 세종대로 209)
+GET {{zipcodeUrl}}/addresses?keyword=세종로 77-6
+
+
+### 02-02. 산 지번 (청운동 산 1-1 → 창의문로 42)
+GET {{zipcodeUrl}}/addresses?keyword=청운동 산 1-1
+
+
+### 02-03. 읍·면 지역의 리 + 지번 (도로명주소에 읍이 들어간다 : 경기도 양평군 양평읍 ...)
+GET {{zipcodeUrl}}/addresses?keyword=양평읍 양근리 2-2
+
+
+### 02-04. 없는 지번 (200, totalCount 0)
+GET {{zipcodeUrl}}/addresses?keyword=양근리 1
+
+
+### ------------------------------------------------------------
+### 03. 번호 없이 찾기 / 페이지
+### ------------------------------------------------------------
+
+### 03-01. 도로명만 (테헤란로 전체 1,521건, 10건씩)
+GET {{zipcodeUrl}}/addresses?keyword=테헤란로
+
+
+### 03-02. 2페이지, 5건씩
+GET {{zipcodeUrl}}/addresses?keyword=테헤란로&page=2&size=5
+
+
+### 03-03. 동만 (청운동의 모든 건물)
+GET {{zipcodeUrl}}/addresses?keyword=청운동
+
+
+### ------------------------------------------------------------
+### 04. 오류
+### ------------------------------------------------------------
+
+### 04-01. 형식 오류 - 이름이 한 글자 (400 ADDRESS_KEYWORD_INVALID)
+GET {{zipcodeUrl}}/addresses?keyword=로 1
+
+
+### 04-02. 형식 오류 - 허용하지 않는 문자 (400 ADDRESS_KEYWORD_INVALID)
+GET {{zipcodeUrl}}/addresses?keyword=세종대로 <script>
+
+
+### 04-03. 형식 오류 - 번호만 (400 ADDRESS_KEYWORD_INVALID)
+GET {{zipcodeUrl}}/addresses?keyword=209
+
+
+### 04-04. 검색어 없음 (400 INVALID_INPUT)
+GET {{zipcodeUrl}}/addresses
+
+
+### 04-05. 페이지 크기 초과 (400 INVALID_INPUT : size 최대 50)
+GET {{zipcodeUrl}}/addresses?keyword=테헤란로&size=51
+
+
+### 04-06. 다국어 - 형식 오류를 영어로 (400 ADDRESS_KEYWORD_INVALID)
+GET {{zipcodeUrl}}/addresses?keyword=로 1
+Accept-Language: en

@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Backend with PostgreSQL" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
+    <option name="ACTIVE_PROFILES" value="local" />
+    <module name="board.main" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="com.example.BoardApplication" />
+    <option name="VM_PARAMETERS" value="-Dusedb=postgresql" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

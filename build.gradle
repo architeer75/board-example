@@ -1,0 +1,186 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.5.15'
+    id 'io.spring.dependency-management' version '1.1.7'
+    id 'checkstyle'
+    id 'com.diffplug.spotless' version '8.0.0'
+}
+
+group = 'com.example'
+version = '0.0.1-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+configurations {
+    compileOnly {
+        extendsFrom annotationProcessor
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Spring Boot Starters
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+
+    // MyBatis
+    implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:3.0.5'
+
+    // Swagger / OpenAPI
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.17'
+
+    // Database Driver & SQL Logging (log4jdbc 대체)
+    runtimeOnly 'com.mysql:mysql-connector-j'
+    // -Dusedb=postgresql 로 기동할 때 쓰는 PostgreSQL JDBC 드라이버 (버전은 Spring Boot 의존성 관리)
+    runtimeOnly 'org.postgresql:postgresql'
+    implementation 'p6spy:p6spy:3.9.1'
+
+    // Lombok & Annotation Processors
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+    annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
+
+    // Utilities & Configuration Encryption
+    implementation 'com.github.ulisesbocchio:jasypt-spring-boot-starter:3.0.5'
+    implementation 'org.apache.commons:commons-lang3:3.18.0'
+
+    // Excel (xlsx) : 스트리밍 방식의 경량 라이브러리 (Apache POI 미사용, ExcelUtils 참고)
+    implementation 'org.dhatim:fastexcel:0.20.2'
+    // 엑셀 업로드(xlsx 읽기) : FastExcel 의 스트리밍 리더 (ExcelUtils.read 참고)
+    implementation 'org.dhatim:fastexcel-reader:0.20.2'
+
+    // Testing
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+/*
+ * 네이버 코딩 컨벤션 (https://github.com/naver/hackday-conventions-java)
+ *  gradle spotlessApply : 소스 코드를 네이버 컨벤션으로 자동 포맷팅
+ *  gradle spotlessCheck : 포맷팅 위반 여부 검사
+ *  gradle checkstyleMain checkstyleTest : 네이버 Checkstyle 규칙 검사 (build/reports/checkstyle)
+ */
+def ruleConfigDir = file('rule-config')
+
+checkstyle {
+    toolVersion = '10.26.1'
+    configFile = new File(ruleConfigDir, 'naver-checkstyle-rules.xml')
+    configProperties = ['suppressionFile': new File(ruleConfigDir, 'naver-checkstyle-suppressions.xml').absolutePath]
+    ignoreFailures = false
+    maxWarnings = 0
+}
+
+/*
+ * Javadoc 검사 (CLAUDE.md / README "주석 작성 규칙")
+ *  gradle javadoc : public·protected API 문서를 만든다. (build/docs/javadoc)
+ *  doclint 로 주석의 HTML·참조·태그 오류를 검사하고, 경고가 1건이라도 있으면 실패한다. (-Werror)
+ *  주석이 빠진 것(missing)은 Checkstyle(MissingJavadocMethod, JavadocMethod)이 검사하므로 doclint 에서는 뺀다.
+ *  gradle build 의 check 단계에서 함께 실행한다.
+ */
+tasks.named('javadoc', Javadoc) {
+    options.encoding = 'UTF-8'
+    options.charSet = 'UTF-8'
+    options.docEncoding = 'UTF-8'
+    // 클래스 헤더 주석의 사용자 정의 태그 (@Description, @Author, @Since, @Modification)
+    options.tags('Description:a:Description:', 'Author:a:Author:', 'Since:a:Since:', 'Modification:a:Modification:')
+    options.addBooleanOption('Xdoclint:all,-missing', true)
+    options.addBooleanOption('Werror', true)
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('javadoc')
+}
+
+spotless {
+    // [newline-lf] 운영체제와 관계없이 LF 사용
+    lineEndings = com.diffplug.spotless.LineEnding.UNIX
+    java {
+        target 'src/**/*.java'
+        eclipse().configFile(new File(ruleConfigDir, 'naver-eclipse-formatter.xml'))
+        // [import-grouping] static, java, javax, org, net, com, 기타, com.nhncorp, com.navercorp, com.naver
+        importOrder('\\#', 'java', 'javax', 'org', 'net', 'com', '', 'com.nhncorp', 'com.navercorp', 'com.naver')
+        removeUnusedImports()
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+}
+
+/*
+ * Frontend(React) 빌드 통합
+ *  gradle build  : npmInstall -> npmBuild -> frontend/dist 를 jar 의 static 으로 포함
+ *  -PskipFrontend: 백엔드만 빌드할 때 사용
+ */
+def frontendDir = file('frontend')
+def isWindows = org.gradle.internal.os.OperatingSystem.current().isWindows()
+
+def resolveNodeHome = {
+    if (project.hasProperty('nodeHome')) {
+        return file(project.property('nodeHome'))
+    }
+    def binDir = new File(rootDir, '../../bin')
+    def candidates = binDir.exists()
+            ? binDir.listFiles({ File f -> f.isDirectory() && f.name.toLowerCase().startsWith('node') } as FileFilter)
+            : null
+    return candidates ? candidates.sort { it.name }.last() : null
+}
+
+def nodeHome = resolveNodeHome()
+def nodeBinDir = nodeHome == null ? null : (isWindows ? nodeHome : new File(nodeHome, 'bin'))
+def pathKey = System.getenv().keySet().find { it.equalsIgnoreCase('path') } ?: 'PATH'
+// 실행 파일은 Gradle 데몬의 PATH 로 찾으므로(IDE 에서 띄운 데몬은 셸 PATH 가 없음) nodeHome 이 있으면 절대 경로로 실행한다.
+def npmCmd = (nodeBinDir != null && !isWindows) ? new File(nodeBinDir, 'npm').absolutePath : 'npm'
+
+def configureNpm = { Exec task, List<String> npmArgs ->
+    task.group = 'frontend'
+    task.workingDir = frontendDir
+    task.onlyIf { !project.hasProperty('skipFrontend') }
+    if (nodeBinDir != null) {
+        task.environment(pathKey, nodeBinDir.absolutePath + File.pathSeparator + System.getenv(pathKey))
+    }
+    task.commandLine(isWindows ? ['cmd', '/c', 'npm'] + npmArgs : [npmCmd] + npmArgs)
+}
+
+tasks.register('npmInstall', Exec) {
+    description = 'frontend 의존 모듈 설치'
+    inputs.files(new File(frontendDir, 'package.json'), new File(frontendDir, 'package-lock.json'))
+    outputs.dir(new File(frontendDir, 'node_modules'))
+    configureNpm(it, ['install'])
+}
+
+tasks.register('npmBuild', Exec) {
+    description = 'React 소스를 빌드하여 frontend/dist 생성'
+    dependsOn 'npmInstall'
+    inputs.dir(new File(frontendDir, 'src'))
+    inputs.files(fileTree(frontendDir) { include 'index.html', 'package.json', 'vite.config.ts', 'tsconfig*.json', '.env*' })
+    outputs.dir(new File(frontendDir, 'dist'))
+    configureNpm(it, ['run', 'build'])
+}
+
+tasks.named('processResources') {
+    dependsOn 'npmBuild'
+    from(new File(frontendDir, 'dist')) {
+        into 'static'
+    }
+}
+
+tasks.named('clean') {
+    delete new File(frontendDir, 'dist')
+}

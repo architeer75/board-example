@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- [어드민] 사용자 관리 (TB_BOARD_USER) -->
+<mapper namespace="com.example.board.mapper.AdminMapper">
+
+    <!--
+        PostgreSQL 매퍼 (sqlmap/mysql/board/AdminMapper.xml 과 같은 동작, -Dusedb=postgresql 일 때 읽는다)
+          - USER_ID, USER_NAME, EMAIL 은 CITEXT 다. 같음 비교는 파라미터를 CITEXT 로 바꾸고, 부분 일치는 ILIKE 로 대소문자 구분 없이 찾는다.
+          - 정렬의 NULL 위치를 MySQL 과 맞춘다. (MySQL 은 NULL 을 가장 작은 값으로 본다. PostgreSQL 기본은 가장 큰 값이다)
+    -->
+
+    <!--
+        검색 조건 : 아이디·사용자 이름·이메일은 각각 부분 일치이고, 넣은 조건을 모두 만족하는 사용자를 찾는다. (AND)
+        USER_ID 는 CITEXT 이고 ILIKE 를 쓰므로 대소문자 구분 없이 찾는다.
+    -->
+    <sql id="searchCondition">
+        <where>
+            <if test="userId != null">
+                AND U.USER_ID ILIKE CONCAT('%', #{userId}, '%')
+            </if>
+            <if test="userName != null">
+                AND U.USER_NAME ILIKE CONCAT('%', #{userName}, '%')
+            </if>
+            <if test="email != null">
+                AND U.EMAIL ILIKE CONCAT('%', #{email}, '%')
+            </if>
+            <if test="userRole != null">
+                AND U.USER_ROLE = #{userRole}
+            </if>
+            <if test="userStatus != null">
+                AND U.USER_STATUS = #{userStatus}
+            </if>
+        </where>
+    </sql>
+
+    <!--
+        사용자 정보 컬럼 (비밀번호, 사진 BLOB 제외). 게시글·댓글 수는 삭제되지 않은 게시글(DELETED_YN = 'N') 기준이다.
+        사진 버전은 UserMapper.selectUser 와 같다. (마지막 수정 시각의 초 값)
+    -->
+    <sql id="userColumns">
+        SELECT U.USER_ID
+             , U.USER_NAME
+             , U.EMAIL
+             , U.ZIPCODE
+             , U.ADDRESS
+             , U.ADDRESS_DETAIL
+             , U.USER_ROLE
+             , U.USER_STATUS
+             , U.LOGIN_FAIL_CNT
+             , U.LAST_LOGIN_AT
+             , U.PASSWORD_CHANGED_AT
+             , U.CREATED_AT
+             , U.CREATED_BY
+             , U.UPDATED_AT
+             , U.UPDATED_BY
+             , CAST(EXTRACT(EPOCH FROM COALESCE(U.UPDATED_AT, U.CREATED_AT)) AS BIGINT) AS PHOTO_VERSION
+             , (SELECT COUNT(*)
+                  FROM TB_BOARD_POST P
+                 WHERE P.CREATED_BY = U.USER_ID
+                   AND P.DELETED_YN = 'N') AS POST_CNT
+             , (SELECT COUNT(*)
+                  FROM TB_BOARD_COMMENT C
+                  JOIN TB_BOARD_POST P
+                    ON P.POST_ID = C.POST_ID
+                   AND P.DELETED_YN = 'N'
+                 WHERE C.CREATED_BY = U.USER_ID) AS COMMENT_CNT
+          FROM TB_BOARD_USER U
+    </sql>
+
+    <!--
+        사용자 목록 정렬 : sort / order 는 AdminSearchVo 에서 허용 값만 검증되지만,
+        SQL 주입을 원천 차단하기 위해 ${} 를 쓰지 않고 choose 로 고정된 컬럼/방향만 출력한다. (BoardMapper.sqlOrderBy 와 같은 방식)
+        기본 정렬은 가입일 내림차순(최근 가입 먼저)이다. 같은 값끼리는 USER_ID 를 같은 방향으로 정렬해 순서를 고정한다.
+        게시글 수(POST_CNT)는 userColumns 의 별칭으로 정렬한다. 마지막 로그인이 없는(NULL) 사용자는 오름차순이면 맨 앞, 내림차순이면 맨 뒤다.
+    -->
+    <sql id="sqlOrderBy">
+         ORDER BY
+        <choose>
+            <when test="sort == 'userId'">U.USER_ID</when>
+            <when test="sort == 'userName'">U.USER_NAME</when>
+            <when test="sort == 'email'">U.EMAIL</when>
+            <when test="sort == 'userRole'">U.USER_ROLE</when>
+            <when test="sort == 'userStatus'">U.USER_STATUS</when>
+            <when test="sort == 'loginFailCnt'">U.LOGIN_FAIL_CNT</when>
+            <when test="sort == 'postCnt'">POST_CNT</when>
+            <when test="sort == 'lastLoginAt'">U.LAST_LOGIN_AT</when>
+            <otherwise>U.CREATED_AT</otherwise>
+        </choose>
+        <!-- MySQL 과 같이 NULL(마지막 로그인 없음)을 오름차순이면 맨 앞, 내림차순이면 맨 뒤에 둔다. -->
+        <choose>
+            <when test="order == 'asc'">ASC NULLS FIRST</when>
+            <otherwise>DESC NULLS LAST</otherwise>
+        </choose>
+        <if test="sort != 'userId'">
+             , U.USER_ID
+            <choose>
+                <when test="order == 'asc'">ASC</when>
+                <otherwise>DESC</otherwise>
+            </choose>
+        </if>
+    </sql>
+
+    <!-- 사용자 목록 (정렬은 sqlOrderBy) -->
+    <select id="selectUsers" parameterType="AdminSearchVo" resultType="AdminVo">
+        <include refid="userColumns"/>
+        <include refid="searchCondition"/>
+        <include refid="sqlOrderBy"/>
+         LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="selectUsersCnt" parameterType="AdminSearchVo" resultType="long">
+        SELECT COUNT(*)
+          FROM TB_BOARD_USER U
+        <include refid="searchCondition"/>
+    </select>
+
+    <select id="selectUser" resultType="AdminVo">
+        <include refid="userColumns"/>
+         WHERE U.USER_ID = CAST(#{userId} AS CITEXT)
+    </select>
+
+    <!-- 권한·상태 변경 (정상이 아니던 계정을 정상으로 바꾸면 로그인 실패 횟수를 0 으로 돌린다) -->
+    <update id="updateUser" parameterType="AdminUpdateVo">
+        UPDATE TB_BOARD_USER
+           SET USER_ROLE      = #{userRole}
+             , USER_STATUS    = #{userStatus}
+        <if test="resetLoginFail">
+             , LOGIN_FAIL_CNT = 0
+        </if>
+             , UPDATED_AT     = NOW()
+             , UPDATED_BY     = #{updatedBy}
+         WHERE USER_ID = CAST(#{userId} AS CITEXT)
+    </update>
+
+    <!-- 잠금 해제 : 잠긴(LOCKED) 사용자만 바꾼다. 바뀐 행이 없으면 서비스가 409 USER_NOT_LOCKED 로 응답한다. -->
+    <update id="unlockUser">
+        UPDATE TB_BOARD_USER
+           SET USER_STATUS    = 'ACTIVE'
+             , LOGIN_FAIL_CNT = 0
+             , UPDATED_AT     = NOW()
+             , UPDATED_BY     = #{updatedBy}
+         WHERE USER_ID = CAST(#{userId} AS CITEXT)
+           AND USER_STATUS = 'LOCKED'
+    </update>
+
+</mapper>

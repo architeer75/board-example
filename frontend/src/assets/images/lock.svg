@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <!-- 비밀글 표시 : 노랑(#FFC107) 몸통 + 검정(#1F2328) 고리·테두리·열쇠 구멍의 보색 대비로 작게도 잘 보이는 둥근 자물쇠 -->
+  <path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10" fill="none" stroke="#1F2328" stroke-width="2.4" stroke-linecap="round"/>
+  <rect x="4" y="9.5" width="16" height="12.5" rx="4" fill="#FFC107" stroke="#1F2328" stroke-width="1.8"/>
+  <circle cx="12" cy="14.6" r="1.9" fill="#1F2328"/>
+  <path d="M12 15.5v2.8" stroke="#1F2328" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="8.2" cy="12.6" r="0.9" fill="#FFF3C4"/>
+</svg>

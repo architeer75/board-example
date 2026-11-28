@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#66737f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- 게시글 목록의 답글 표시 : 원글 아래로 꺾여 들어가는 꺾쇠(ㄴ자) 화살표 -->
+  <path d="M6 4v8a3 3 0 0 0 3 3h10"/>
+  <path d="m15 11 4 4-4 4"/>
+</svg>

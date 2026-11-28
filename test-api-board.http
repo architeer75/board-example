@@ -1,0 +1,722 @@
+### ============================================================
+### board-app 게시판 REST API 테스트 (IntelliJ IDEA HTTP Client)
+###   - 위에서부터 순서대로 실행하면 응답의 id 가 변수에 저장되어 다음 요청에 쓰인다.
+###   - 모든 /api 는 로그인 세션(JSESSIONID 쿠키)이 필요하다. 사용자 ID = 로그인 ID 이며 샘플 사용자의 비밀번호는 모두 1 이다.
+###       hungry_hamster / bear83 : 일반 사용자(USER), system : 관리자(ADMIN)
+###   - 작성자(CREATED_BY)/수정자(UPDATED_BY)는 로그인 사용자 ID 로 자동 저장된다. (요청에 작성자를 넣지 않는다)
+###   - 수정·삭제는 작성자 본인 또는 관리자만 할 수 있다. (그 밖에는 403 NOT_OWNER)
+###     관리자는 댓글이 달린 게시글·하위 댓글이 있는 댓글도 지울 수 있으므로, 삭제 제약(06)은 일반 사용자로 시험한다.
+###   - 붙박이글은 관리자만 등록한다. (일반 사용자 403 ADMIN_ONLY) 답글은 08, 비밀글은 09 에서 시험한다.
+###   - 실행할 때마다 게시글이 등록된다. (게시글 삭제는 논리 삭제라 행이 남는다)
+###   - 회원 가입·회원 정보 : test-api-user.http, 도로명주소 검색 : test-api-zipcode.http, 어드민(관리자 로그인·사용자 관리) : test-api-admin.http
+### ============================================================
+@baseUrl = http://localhost:8080/api/board/v1
+@authUrl = http://localhost:8080/api/auth/v1
+
+### 00-01. 로그인 - 일반 사용자 (사용자 ID 는 대소문자 구분 없음, 응답 userId 는 DB 에 저장된 값)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "hungry_hamster",
+  "password": "1"
+}
+
+> {%
+    client.test("로그인 성공", function () { client.assert(response.status === 200, "status " + response.status); });
+    client.global.set("myUserId", response.body.data.userId);
+%}
+
+
+### 00-02. 로그인 사용자 조회 (UserSessionVo : userId, userName, email, userRole, userIp, loginAt)
+GET {{authUrl}}/me
+
+
+### 00-03. 로그인 실패 - 비밀번호 불일치 (401 LOGIN_FAILED, 연속 실패 횟수 증가. board.auth.max-login-fail(기본 5)회 연속이면 잠긴다.
+#          bear83 은 06 에서 로그인에 성공해 횟수가 0 으로 돌아간다. 잠금·해제 시험은 test-api-admin.http)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "bear83",
+  "password": "wrong-password"
+}
+
+
+### ------------------------------------------------------------
+### 01. 게시글 등록
+### ------------------------------------------------------------
+
+### 01-01. 게시글 등록 (201, createdBy = 로그인 사용자 ID)
+POST {{baseUrl}}/posts
+Content-Type: application/json
+
+{
+  "title": "테스트 게시글입니다",
+  "content": "게시글 본문 내용입니다.\n줄바꿈 테스트.",
+  "pinned": false
+}
+
+> {%
+    client.test("201 Created", function () { client.assert(response.status === 201, "status " + response.status); });
+    client.test("작성자 = 로그인 사용자", function () {
+        client.assert(response.body.data.createdBy === client.global.get("myUserId"), "createdBy " + response.body.data.createdBy);
+    });
+    client.global.set("postId", response.body.data.postId);
+%}
+
+
+### 01-02. 게시글 등록 - 유효성 오류 (400 INVALID_INPUT : 제목 누락, errors[] 에 title)
+POST {{baseUrl}}/posts
+Content-Type: application/json
+
+{
+  "title": "",
+  "content": "제목이 비어 있음"
+}
+
+
+### 01-02-01. 다국어 - 같은 유효성 오류를 영어로 (400 INVALID_INPUT, Accept-Language: de, fr, zh, ja 도 가능, 그 외 언어는 한국어)
+POST {{baseUrl}}/posts
+Content-Type: application/json
+Accept-Language: en
+
+{
+  "title": "",
+  "content": "content"
+}
+
+
+### 01-03. 게시글 등록 - 첨부 파일 (multipart, 이 파일을 첨부. 파일당 최대 10MB)
+POST {{baseUrl}}/posts
+Content-Type: multipart/form-data; boundary=BoardBoundary
+
+--BoardBoundary
+Content-Disposition: form-data; name="title"
+
+첨부 파일 테스트
+--BoardBoundary
+Content-Disposition: form-data; name="content"
+
+첨부 파일이 있는 게시글입니다.
+--BoardBoundary
+Content-Disposition: form-data; name="pinned"
+
+false
+--BoardBoundary
+Content-Disposition: form-data; name="files"; filename="test-api-board.http"
+Content-Type: text/plain
+
+< ./test-api-board.http
+--BoardBoundary--
+
+> {%
+    client.global.set("filePostId", response.body.data.postId);
+    client.global.set("fileId", response.body.data.files[0].fileId);
+%}
+
+
+### 01-04. 첨부 파일 다운로드
+GET {{baseUrl}}/posts/{{filePostId}}/files/{{fileId}}
+
+
+### 01-05. 첨부 게시글 삭제 (본인 글, 논리 삭제 : DELETED_YN = 'Y', 첨부 파일 정보와 물리 파일은 남는다)
+DELETE {{baseUrl}}/posts/{{filePostId}}
+
+
+### 01-06. 삭제된 게시글 조회 (404 POST_NOT_FOUND)
+GET {{baseUrl}}/posts/{{filePostId}}
+
+
+### ------------------------------------------------------------
+### 02. 게시글 목록 (page 는 1부터, size 최대 100)
+###   searchType : title | content | titleContent(생략 시) | writer(작성자 닉네임)
+###   sort : no | title | writer | createdAt(생략 시) | viewCnt, order : asc | desc(생략 시)
+###   붙박이글은 목록·건수에서 빠지고 02-08 로 따로 조회한다.
+### ------------------------------------------------------------
+
+### 02-01. 게시글 목록 조회 (기본 : 1페이지 15건, 최신 글 먼저)
+GET {{baseUrl}}/posts
+
+
+### 02-02. 게시글 목록 조회 (페이지/사이즈)
+GET {{baseUrl}}/posts?page=2&size=20
+
+
+### 02-03. 게시글 목록 조회 (정렬 : 조회수 많은 순)
+GET {{baseUrl}}/posts?sort=viewCnt&order=desc
+
+
+### 02-04. 게시글 목록 조회 (검색 : 제목)
+GET {{baseUrl}}/posts?searchType=title&keyword=테스트
+
+
+### 02-05. 게시글 목록 조회 (검색 : 작성자 닉네임)
+GET {{baseUrl}}/posts?searchType=writer&keyword=햄스터
+
+
+### 02-06. 게시글 목록 조회 (종합 : 제목+내용 검색, 작성자순, 2페이지)
+GET {{baseUrl}}/posts?searchType=titleContent&keyword=테스트&sort=writer&order=asc&page=2&size=5
+
+
+### 02-07. 게시글 목록 조회 - 잘못된 정렬·페이지 (400 INVALID_INPUT)
+GET {{baseUrl}}/posts?sort=id&page=0
+
+
+### 02-08. 붙박이글 목록 조회 (모든 페이지 맨 위에 고정, 최대 5건)
+GET {{baseUrl}}/posts/pinned
+
+
+### 02-09. 게시글 목록 엑셀 다운로드 - 일반 사용자 (403 ADMIN_ONLY, 관리자 전용 : 07-01)
+GET {{baseUrl}}/posts/excel
+
+
+### ------------------------------------------------------------
+### 03. 게시글 상세 / 수정
+### ------------------------------------------------------------
+
+### 03-01. 게시글 상세 조회 (조회수 1 증가, 첨부 파일 목록 포함)
+GET {{baseUrl}}/posts/{{postId}}
+
+
+### 03-02. 게시글 상세 조회 - 존재하지 않는 id (404 POST_NOT_FOUND)
+GET {{baseUrl}}/posts/999999999
+
+
+### 03-03. 게시글 수정 (본인 글, updatedBy = 로그인 사용자 ID. pinned 를 생략하면 기존 값 유지)
+PUT {{baseUrl}}/posts/{{postId}}
+Content-Type: application/json
+
+{
+  "title": "테스트 게시글입니다 (수정됨)",
+  "content": "수정된 본문 내용입니다."
+}
+
+
+### ------------------------------------------------------------
+### 04. 댓글 (최대 6단계)
+### ------------------------------------------------------------
+
+### 04-01. 댓글 등록 - 1단계 (parentId 없음)
+POST {{baseUrl}}/posts/{{postId}}/comments
+Content-Type: application/json
+
+{
+  "content": "1단계 댓글입니다."
+}
+
+> {% client.global.set("c1", response.body.data.commentId); %}
+
+
+### 04-02. 댓글 등록 - 2단계 (1단계의 답글)
+POST {{baseUrl}}/posts/{{postId}}/comments
+Content-Type: application/json
+
+{
+  "parentId": {{c1}},
+  "content": "2단계 댓글입니다."
+}
+
+> {% client.global.set("c2", response.body.data.commentId); %}
+
+
+### 04-03. 댓글 등록 - 3단계
+POST {{baseUrl}}/posts/{{postId}}/comments
+Content-Type: application/json
+
+{
+  "parentId": {{c2}},
+  "content": "3단계 댓글입니다."
+}
+
+> {% client.global.set("c3", response.body.data.commentId); %}
+
+
+### 04-04. 댓글 등록 - 4단계
+POST {{baseUrl}}/posts/{{postId}}/comments
+Content-Type: application/json
+
+{
+  "parentId": {{c3}},
+  "content": "4단계 댓글입니다."
+}
+
+> {% client.global.set("c4", response.body.data.commentId); %}
+
+
+### 04-05. 댓글 등록 - 5단계
+POST {{baseUrl}}/posts/{{postId}}/comments
+Content-Type: application/json
+
+{
+  "parentId": {{c4}},
+  "content": "5단계 댓글입니다."
+}
+
+> {% client.global.set("c5", response.body.data.commentId); %}
+
+
+### 04-06. 댓글 등록 - 6단계 (마지막 허용 단계)
+POST {{baseUrl}}/posts/{{postId}}/comments
+Content-Type: application/json
+
+{
+  "parentId": {{c5}},
+  "content": "6단계 댓글입니다."
+}
+
+> {% client.global.set("c6", response.body.data.commentId); %}
+
+
+### 04-07. 댓글 등록 - 7단계 (400 COMMENT_DEPTH_EXCEEDED)
+POST {{baseUrl}}/posts/{{postId}}/comments
+Content-Type: application/json
+
+{
+  "parentId": {{c6}},
+  "content": "7단계 댓글입니다. 등록되면 안 됨."
+}
+
+
+### 04-08. 댓글 등록 - 존재하지 않는 상위 댓글 (404 COMMENT_NOT_FOUND)
+POST {{baseUrl}}/posts/{{postId}}/comments
+Content-Type: application/json
+
+{
+  "parentId": 999999999,
+  "content": "상위 댓글이 없음"
+}
+
+
+### 04-09. 게시글별 댓글 목록 조회 (계층 순서)
+GET {{baseUrl}}/posts/{{postId}}/comments
+
+
+### 04-10. 댓글 수정 (본인 댓글)
+PUT {{baseUrl}}/posts/{{postId}}/comments/{{c1}}
+Content-Type: application/json
+
+{
+  "content": "1단계 댓글입니다. (수정됨)"
+}
+
+
+### ------------------------------------------------------------
+### 05. 권한 : 다른 일반 사용자는 남의 글·댓글을 수정·삭제할 수 없다. (403 NOT_OWNER)
+### ------------------------------------------------------------
+
+### 05-01. 다른 사용자로 로그인 (bear83)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "bear83",
+  "password": "1"
+}
+
+
+### 05-02. 남의 게시글 수정 (403 NOT_OWNER)
+PUT {{baseUrl}}/posts/{{postId}}
+Content-Type: application/json
+
+{
+  "title": "남의 글 수정 시도",
+  "content": "수정되면 안 됨"
+}
+
+
+### 05-03. 남의 댓글 삭제 (403 NOT_OWNER)
+DELETE {{baseUrl}}/posts/{{postId}}/comments/{{c6}}
+
+
+### 05-04. 작성자로 다시 로그인 (대문자로 입력해도 같은 사용자)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "HUNGRY_HAMSTER",
+  "password": "1"
+}
+
+
+### ------------------------------------------------------------
+### 06. 삭제 제약 (일반 사용자 : 댓글이 있는 글, 하위 댓글이 있는 댓글은 지울 수 없다)
+### ------------------------------------------------------------
+
+### 06-01. 게시글 삭제 - 댓글이 있으므로 실패 (409 POST_HAS_COMMENTS)
+DELETE {{baseUrl}}/posts/{{postId}}
+
+
+### 06-02. 댓글 삭제 - 하위 댓글이 있으므로 실패 (409 COMMENT_HAS_REPLIES)
+DELETE {{baseUrl}}/posts/{{postId}}/comments/{{c1}}
+
+
+### 06-03. 댓글 삭제 - 최하위(6단계)부터 삭제 가능
+DELETE {{baseUrl}}/posts/{{postId}}/comments/{{c6}}
+
+
+### 06-04. 댓글 삭제 - 5단계
+DELETE {{baseUrl}}/posts/{{postId}}/comments/{{c5}}
+
+
+### 06-05. 댓글 삭제 - 4단계
+DELETE {{baseUrl}}/posts/{{postId}}/comments/{{c4}}
+
+
+### 06-06. 댓글 삭제 - 3단계
+DELETE {{baseUrl}}/posts/{{postId}}/comments/{{c3}}
+
+
+### 06-07. 댓글 삭제 - 2단계
+DELETE {{baseUrl}}/posts/{{postId}}/comments/{{c2}}
+
+
+### 06-08. 댓글 삭제 - 1단계
+DELETE {{baseUrl}}/posts/{{postId}}/comments/{{c1}}
+
+
+### 06-09. 게시글 삭제 - 모든 댓글 삭제 후 성공 (논리 삭제)
+DELETE {{baseUrl}}/posts/{{postId}}
+
+
+### ------------------------------------------------------------
+### 07. 관리자 전용 (USER_ROLE = ADMIN) : 엑셀 다운로드·업로드, 여러 건 삭제
+###     일반 사용자가 호출하면 403 ADMIN_ONLY
+### ------------------------------------------------------------
+
+### 07-00. 관리자로 로그인 (system)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "system",
+  "password": "1"
+}
+
+
+### 07-01. 게시글 목록 엑셀 다운로드 (02 와 같은 검색 조건·정렬, 페이지 무시, 붙박이글이 맨 위)
+#          파일명 : 게시글_엑셀_다운로드_yyyyMMdd.xlsx, 최대 board.excel.max-rows(기본 100,000)건 초과 시 400 EXCEL_ROW_LIMIT_EXCEEDED
+GET {{baseUrl}}/posts/excel?searchType=title&keyword=테스트&sort=createdAt&order=desc
+
+
+### 07-02. 게시글 엑셀 업로드 양식 다운로드
+GET {{baseUrl}}/posts/excel/template
+
+
+### 07-03. 게시글 엑셀 업로드 - 정상 10건 (200 application/x-ndjson 진행 상황, 10건 등록)
+POST {{baseUrl}}/posts/excel/upload
+Content-Type: multipart/form-data; boundary=BoardBoundary
+
+--BoardBoundary
+Content-Disposition: form-data; name="file"; filename="01_정상_10건.xlsx"
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+< ./src/test/resources/excel/upload/01_정상_10건.xlsx
+--BoardBoundary--
+
+
+### 07-04. 게시글 엑셀 업로드 - 값 오류 (400 EXCEL_VALIDATION_FAILED, errors[] 에 행·열·메시지 8건)
+POST {{baseUrl}}/posts/excel/upload
+Content-Type: multipart/form-data; boundary=BoardBoundary
+
+--BoardBoundary
+Content-Disposition: form-data; name="file"; filename="04_오류_값_검증.xlsx"
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+< ./src/test/resources/excel/upload/04_오류_값_검증.xlsx
+--BoardBoundary--
+
+
+### 07-05. 게시글 엑셀 업로드 - 최대 건수 초과 (400 EXCEL_UPLOAD_ROW_LIMIT_EXCEEDED)
+POST {{baseUrl}}/posts/excel/upload
+Content-Type: multipart/form-data; boundary=BoardBoundary
+
+--BoardBoundary
+Content-Disposition: form-data; name="file"; filename="03_오류_101건_초과.xlsx"
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+< ./src/test/resources/excel/upload/03_오류_101건_초과.xlsx
+--BoardBoundary--
+
+
+### 07-06. 게시글 여러 건 삭제 (논리 삭제, 응답 requested / deleted. 이미 지운 글은 건너뛰므로 deleted 가 작을 수 있다)
+POST {{baseUrl}}/posts/delete
+Content-Type: application/json
+
+{
+  "postIds": [{{postId}}, {{filePostId}}]
+}
+
+
+### 07-07. 게시글 여러 건 삭제 - 빈 목록 (400 INVALID_INPUT)
+POST {{baseUrl}}/posts/delete
+Content-Type: application/json
+
+{
+  "postIds": []
+}
+
+
+### ------------------------------------------------------------
+### 08. 답글 (답변 게시글 : 원글에 별도 게시글로 답한다. 한 단계뿐, 답글은 붙박이글이 될 수 없다)
+###     목록은 원글만 페이지·건수에 들어가고 원글의 replies 에 답글이 담긴다.
+### ------------------------------------------------------------
+
+### 08-01. 일반 사용자로 로그인 (bear83)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "bear83",
+  "password": "1"
+}
+
+
+### 08-02. 원글 등록
+POST {{baseUrl}}/posts
+Content-Type: application/json
+
+{
+  "title": "관리자님께 문의드립니다",
+  "content": "게시판에 사진을 올리는 방법이 궁금합니다."
+}
+
+> {%
+    client.global.set("parentPostId", response.body.data.postId);
+%}
+
+
+### 08-03. 답글 등록 (201, parentPostId = 원글 ID)
+POST {{baseUrl}}/posts
+Content-Type: application/json
+
+{
+  "parentPostId": {{parentPostId}},
+  "title": "[Re] 관리자님께 문의드립니다",
+  "content": "글쓰기 화면의 첨부 파일로 올릴 수 있습니다."
+}
+
+> {%
+    client.test("201 Created", function () { client.assert(response.status === 201, "status " + response.status); });
+    client.test("원글 ID", function () {
+        client.assert(response.body.data.parentPostId === client.global.get("parentPostId"), "parentPostId");
+    });
+    client.global.set("replyPostId", response.body.data.postId);
+%}
+
+
+### 08-04. 답글 상세 (parentTitle = 원글 제목)
+GET {{baseUrl}}/posts/{{replyPostId}}
+
+
+### 08-05. 원글 상세 (replyCnt = 1)
+GET {{baseUrl}}/posts/{{parentPostId}}
+
+
+### 08-06. 게시글 목록 (원글 바로 아래에 답글 행(parentPostId 있음), 총 건수 = 원글 + 답글)
+GET {{baseUrl}}/posts?searchType=title&keyword=관리자님께 문의
+
+
+### 08-07. 답글의 답글 (400 REPLY_TO_REPLY_NOT_ALLOWED)
+POST {{baseUrl}}/posts
+Content-Type: application/json
+
+{
+  "parentPostId": {{replyPostId}},
+  "title": "[Re] [Re] 관리자님께 문의드립니다",
+  "content": "답글에는 답글을 달 수 없다."
+}
+
+
+### 08-08. 없는 원글에 답글 (404 POST_NOT_FOUND)
+POST {{baseUrl}}/posts
+Content-Type: application/json
+
+{
+  "parentPostId": 999999999,
+  "title": "[Re] 없는 글",
+  "content": "원글이 없다."
+}
+
+
+### 08-09. 일반 사용자가 붙박이글 등록 (403 ADMIN_ONLY : 붙박이글은 관리자만)
+POST {{baseUrl}}/posts
+Content-Type: application/json
+
+{
+  "title": "공지처럼 고정하고 싶은 글",
+  "content": "일반 사용자는 붙박이글을 등록할 수 없다.",
+  "pinned": true
+}
+
+
+### 08-10. 답글이 달린 원글 삭제 (409 POST_HAS_REPLY_POSTS : 일반 사용자)
+DELETE {{baseUrl}}/posts/{{parentPostId}}
+
+
+### 08-11. 관리자로 로그인 (system)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "system",
+  "password": "1"
+}
+
+
+### 08-12. 관리자도 답글은 붙박이글로 바꿀 수 없다 (400 REPLY_PINNED_NOT_ALLOWED)
+PUT {{baseUrl}}/posts/{{replyPostId}}
+Content-Type: application/json
+
+{
+  "title": "[Re] 관리자님께 문의드립니다",
+  "content": "글쓰기 화면의 첨부 파일로 올릴 수 있습니다.",
+  "pinned": true
+}
+
+
+### 08-12-01. 답글이 달린 원글을 붙박이글로 (409 PINNED_POST_HAS_REPLIES)
+PUT {{baseUrl}}/posts/{{parentPostId}}
+Content-Type: application/json
+
+{
+  "title": "관리자님께 문의드립니다",
+  "content": "게시판에 사진을 올리는 방법이 궁금합니다.",
+  "pinned": true
+}
+
+
+### 08-12-02. 붙박이글에 답글 (400 REPLY_TO_PINNED_NOT_ALLOWED : 관리자도 안 된다. 샘플 데이터 1번은 붙박이글)
+POST {{baseUrl}}/posts
+Content-Type: application/json
+
+{
+  "parentPostId": 1,
+  "title": "[Re] [공지] 게시판 이용 규칙 안내",
+  "content": "붙박이글에는 답글을 달 수 없다."
+}
+
+
+### 08-13. 관리자 원글 삭제 (200, 답글도 함께 논리 삭제)
+DELETE {{baseUrl}}/posts/{{parentPostId}}
+
+
+### 08-14. 함께 삭제된 답글 조회 (404 POST_NOT_FOUND)
+GET {{baseUrl}}/posts/{{replyPostId}}
+
+
+### ------------------------------------------------------------
+### 09. 비밀글 (숫자 네 자리 비밀번호. 작성자·관리자·답글의 원글 작성자 외에는 비밀번호를 맞혀야 본문·댓글·첨부 파일을 본다)
+### ------------------------------------------------------------
+
+### 09-01. 일반 사용자로 로그인 (bear83)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "bear83",
+  "password": "1"
+}
+
+
+### 09-02. 비밀글 등록 (201, secret = true. 응답에 비밀번호는 없다)
+POST {{baseUrl}}/posts
+Content-Type: application/json
+
+{
+  "title": "비밀 상담 글입니다",
+  "content": "다른 사람은 비밀번호를 알아야 볼 수 있다.",
+  "secret": true,
+  "secretPassword": "2580"
+}
+
+> {%
+    client.test("비밀글", function () { client.assert(response.body.data.secret === true, "secret"); });
+    client.test("비밀번호는 응답에 없다", function () { client.assert(response.body.data.secretPassword === undefined, "secretPassword"); });
+    client.global.set("secretPostId", response.body.data.postId);
+%}
+
+
+### 09-03. 비밀번호 없이 비밀글 등록 (400 SECRET_PASSWORD_REQUIRED)
+POST {{baseUrl}}/posts
+Content-Type: application/json
+
+{
+  "title": "비밀번호를 빠뜨린 비밀글",
+  "content": "등록되지 않는다.",
+  "secret": true
+}
+
+
+### 09-04. 비밀번호 형식 오류 - 숫자 네 자리가 아님 (400 INVALID_INPUT, errors[] 에 secretPassword)
+POST {{baseUrl}}/posts
+Content-Type: application/json
+
+{
+  "title": "형식이 틀린 비밀글",
+  "content": "등록되지 않는다.",
+  "secret": true,
+  "secretPassword": "12ab"
+}
+
+
+### 09-05. 작성자 본인은 비밀번호 없이 본다 (200)
+GET {{baseUrl}}/posts/{{secretPostId}}
+
+
+### 09-06. 다른 사용자로 로그인 (hungry_hamster)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "hungry_hamster",
+  "password": "1"
+}
+
+
+### 09-07. 다른 사용자의 비밀글 상세 (403 SECRET_POST_LOCKED, 조회수도 오르지 않는다)
+GET {{baseUrl}}/posts/{{secretPostId}}
+
+
+### 09-08. 다른 사용자의 비밀글 댓글 (403 SECRET_POST_LOCKED)
+GET {{baseUrl}}/posts/{{secretPostId}}/comments
+
+
+### 09-09. 비밀번호 확인 - 틀림 (403 SECRET_PASSWORD_MISMATCH)
+POST {{baseUrl}}/posts/{{secretPostId}}/secret/verify
+Content-Type: application/json
+
+{
+  "password": "0000"
+}
+
+
+### 09-10. 비밀번호 확인 - 맞음 (200, 이 세션 동안 그 글을 볼 수 있다)
+POST {{baseUrl}}/posts/{{secretPostId}}/secret/verify
+Content-Type: application/json
+
+{
+  "password": "2580"
+}
+
+
+### 09-11. 비밀번호를 맞힌 뒤 상세 (200)
+GET {{baseUrl}}/posts/{{secretPostId}}
+
+
+### 09-12. 관리자로 로그인 (system, 새 세션이므로 09-10 의 열람 상태는 없다)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "system",
+  "password": "1"
+}
+
+
+### 09-13. 관리자는 비밀번호 없이 본다 (200)
+GET {{baseUrl}}/posts/{{secretPostId}}
+
+
+### 99. 로그아웃 (이후 /api 요청은 401 LOGIN_REQUIRED)
+POST {{authUrl}}/logout

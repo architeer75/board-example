@@ -1,0 +1,674 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.board.mapper.BoardMapper">
+
+    <!--
+        PostgreSQL 매퍼 (sqlmap/mysql/board/BoardMapper.xml 과 같은 동작, -Dusedb=postgresql 일 때 읽는다)
+        MySQL 매퍼와 다른 곳 (나머지 SQL 은 같다)
+          - 제목·내용 검색은 ILIKE (MySQL 의 _ci 콜레이션처럼 대소문자 구분 없이 찾는다)
+          - CREATED_BY 등 사용자 ID 는 CITEXT 이므로 파라미터를 CAST(... AS CITEXT) 로 바꿔 비교한다.
+          - 붙박이글 건수 잠금 : 집계(COUNT)에는 FOR UPDATE 를 쓸 수 없고 갭 잠금도 없으므로 트랜잭션 권고 잠금(pg_advisory_xact_lock)을 쓴다.
+          - DELETE 에 ORDER BY 를 쓸 수 없다. (deleteCommentTree)
+          - 자동 증가 키(useGeneratedKeys)에 keyColumn 을 적지 않는다. 드라이버가 따옴표를 붙여 대문자 컬럼을 찾기 때문이다.
+
+        게시글 삭제는 논리 삭제다. (DELETED_YN = 'Y', 행은 남는다)
+        게시글을 읽는 모든 쿼리(목록·건수·붙박이글·상세)는 DELETED_YN = 'N' 인 게시글만 본다.
+
+        답글(답변 게시글) : PARENT_POST_ID 가 원글 POST_ID 인 게시글이다. 한 단계뿐이다. (답글의 답글은 없다)
+          - 목록은 원글 바로 아래에 답글 행을 펼치고, 원글 + 답글 행 수로 페이지를 자른다. (selectPosts)
+            총 건수도 원글 + 답글이다. 번호(ROW_NO)는 원글에만 붙는다. 원글과 답글이 페이지 경계에서 나뉠 수 있다.
+          - 검색은 원글이나 그 답글 중 하나라도 맞으면 그 원글(과 답글 전체)을 보여 준다. (sqlSearchConditions)
+    -->
+
+    <!--
+        본문 검색 대상 : 비밀글 본문은 작성자와 관리자에게만 검색된다. (검색 결과로 남의 비밀글 내용을 짐작하지 못하게 한다)
+        viewerId / viewerAdmin 은 서비스가 로그인 사용자로 채운다. (BoardSearchVo, 요청 값은 쓰지 않는다)
+    -->
+    <sql id="sqlContentSearchable">
+        <choose>
+            <when test="viewerAdmin">TRUE</when>
+            <otherwise>(${post}.SECRET_YN = 'N' OR ${post}.CREATED_BY = CAST(#{viewerId} AS CITEXT))</otherwise>
+        </choose>
+    </sql>
+
+    <!--
+        검색어 일치 조건 하나 (앞에 AND 가 없는 식). 원글(P, U)과 답글(R, RU)에 같은 조건을 쓰려고 별칭을 속성으로 받는다.
+        별칭은 아래 include 에서 고정한 값뿐이다. (사용자 입력이 아니므로 ${} 를 써도 SQL 주입이 없다)
+        searchType 생략 또는 titleContent 이면 제목+내용, writer 는 작성자명 TB_BOARD_USER.USER_NAME
+        제목은 비밀글도 목록에 보이므로 늘 검색하고, 본문은 sqlContentSearchable 인 글만 검색한다.
+    -->
+    <sql id="sqlKeywordMatch">
+        <choose>
+            <when test="searchType == 'title'">${post}.TITLE ILIKE CONCAT('%', #{keyword}, '%')</when>
+            <when test="searchType == 'content'">(${post}.CONTENT ILIKE CONCAT('%', #{keyword}, '%') AND <include refid="sqlContentSearchable"/>)</when>
+            <when test="searchType == 'writer'">${user}.USER_NAME ILIKE CONCAT('%', #{keyword}, '%')</when>
+            <otherwise>(${post}.TITLE ILIKE CONCAT('%', #{keyword}, '%')
+                    OR (${post}.CONTENT ILIKE CONCAT('%', #{keyword}, '%') AND <include refid="sqlContentSearchable"/>))</otherwise>
+        </choose>
+    </sql>
+
+    <!-- 게시글 검색 조건 : 원글이 맞거나, 삭제되지 않은 답글 중 하나라도 맞으면 그 원글을 찾는다. (IDX_POST_PARENT) -->
+    <sql id="sqlSearchConditions">
+        <if test="keyword != null and keyword != ''">
+           AND (<include refid="sqlKeywordMatch"><property name="post" value="P"/><property name="user" value="U"/></include>
+                OR EXISTS (SELECT 1
+                             FROM TB_BOARD_POST R
+                            INNER JOIN TB_BOARD_USER RU
+                               ON RU.USER_ID = R.CREATED_BY
+                            WHERE R.PARENT_POST_ID = P.POST_ID
+                              AND R.DELETED_YN = 'N'
+                              AND <include refid="sqlKeywordMatch"><property name="post" value="R"/><property name="user" value="RU"/></include>))
+        </if>
+    </sql>
+
+    <!--
+        게시글 목록 정렬 : sort / order 는 BoardSearchVo 에서 허용 값만 검증되지만,
+        SQL 주입을 원천 차단하기 위해 ${} 를 쓰지 않고 choose 로 고정된 컬럼/방향만 출력한다.
+        기본 정렬은 작성일 내림차순(최신 글 먼저, BoardSearchVo.DEFAULT_SORT / DEFAULT_ORDER)이다.
+        번호(no)는 POST_ID 순서와 같으므로 POST_ID 로 정렬하고, 같은 값끼리는 POST_ID 를 같은 방향으로 정렬해 순서를 고정한다.
+        (작성일 내림차순이면 같은 초에 등록된 글(엑셀 업로드 등)도 나중에 등록된 글이 먼저 나온다)
+    -->
+    <sql id="sqlOrderBy">
+         ORDER BY
+        <choose>
+            <when test="sort == 'no'">P.POST_ID</when>
+            <when test="sort == 'title'">P.TITLE</when>
+            <when test="sort == 'writer'">U.USER_NAME</when>
+            <when test="sort == 'viewCnt'">P.VIEW_CNT</when>
+            <otherwise>P.CREATED_AT</otherwise>
+        </choose>
+        <choose>
+            <when test="order == 'asc'">ASC</when>
+            <otherwise>DESC</otherwise>
+        </choose>
+        <if test="sort != 'no'">
+             , P.POST_ID
+            <choose>
+                <when test="order == 'asc'">ASC</when>
+                <otherwise>DESC</otherwise>
+            </choose>
+        </if>
+    </sql>
+
+    <!-- 비밀글 여부 입력값 : true 만 'Y', null/false 는 'N' -->
+    <sql id="sqlSecretValue">
+        <choose>
+            <when test="secret != null and secret">'Y'</when>
+            <otherwise>'N'</otherwise>
+        </choose>
+    </sql>
+
+    <!-- 붙박이글 여부 입력값 : true 만 'Y', null/false 는 'N' -->
+    <sql id="sqlPinnedValue">
+        <choose>
+            <when test="pinned != null and pinned">'Y'</when>
+            <otherwise>'N'</otherwise>
+        </choose>
+    </sql>
+
+    <!--
+        게시글 공통 컬럼 (P = TB_BOARD_POST, U = 작성자 TB_BOARD_USER, 앞에 POST_ID 등 첫 컬럼이 와야 한다)
+          - PINNED : PINNED_YN('Y'/'N') → BoardPostVo.pinned(Boolean)
+          - COMMENT_CNT : 게시글마다 IDX_COMMENT_POST_PATH 를 한 번 읽는다. 그래서 목록은 페이지의 게시글에만 붙인다.
+          - HAS_FILE : 첨부 파일이 하나라도 있는지. 건수가 아니라 있는지만 보므로 EXISTS 로 IDX_FILE_POST 의 첫 행만 찾는다.
+                       (MySQL 의 EXISTS 는 1/0 을 돌려주고 BoardPostVo.hasFile(Boolean)로 매핑된다)
+    -->
+    <sql id="sqlPostColumns">
+             , P.PARENT_POST_ID
+             , P.TITLE
+             , U.USER_NAME AS WRITER
+             , P.VIEW_CNT
+             , CASE WHEN P.PINNED_YN = 'Y' THEN TRUE ELSE FALSE END AS PINNED
+             , CASE WHEN P.SECRET_YN = 'Y' THEN TRUE ELSE FALSE END AS SECRET
+             , (SELECT COUNT(*)
+                  FROM TB_BOARD_COMMENT C
+                 WHERE C.POST_ID = P.POST_ID) AS COMMENT_CNT
+             , EXISTS (SELECT 1
+                         FROM TB_BOARD_FILE F
+                        WHERE F.POST_ID = P.POST_ID) AS HAS_FILE
+             , P.CREATED_AT
+             , P.CREATED_BY
+             , P.UPDATED_AT
+             , P.UPDATED_BY
+    </sql>
+
+    <!--
+        일반 게시글 검색 대상 (붙박이글·삭제된 글 제외)
+        붙박이글은 selectPinnedPosts 로 모든 페이지 맨 위에 따로 보여 주므로 일반 목록과 건수에서는 뺀다.
+    -->
+    <sql id="sqlPostListFrom">
+          FROM TB_BOARD_POST P
+         INNER JOIN TB_BOARD_USER U
+            ON U.USER_ID = P.CREATED_BY
+         WHERE P.PARENT_POST_ID IS NULL
+           AND P.PINNED_YN = 'N'
+           AND P.DELETED_YN = 'N'
+        <include refid="sqlSearchConditions"/>
+    </sql>
+
+    <!--
+        게시글 목록 조회 : 원글과 답글을 한 줄씩 펼친 행을 페이지 크기(size)만큼 자른다. (원글 + 답글 합계가 정확히 size)
+          - ROOT : 검색 조건에 맞는 원글. ROW_NO = 원글의 등록 순번(정렬과 무관하게 고정, 답글은 번호 없음),
+                   GROUP_SEQ = 화면 정렬(sqlOrderBy)에 따른 원글 순서
+          - LIST : 원글 행(REPLY_SEQ = 0) + 그 답글 행(REPLY_SEQ = 답글 POST_ID). 답글은 원글의 GROUP_SEQ 를 물려받아
+                   정렬을 바꿔도 원글 바로 아래(등록 순)에 온다. 원글과 답글이 페이지 경계에서 나뉠 수 있다.
+          - 지연 조인 : 안쪽에서 POST_ID 와 순서만으로 페이지를 자른 뒤 그 행만 다시 조인해 컬럼과 댓글 수를 붙인다.
+            ROW_NUMBER() 때문에 검색 결과 전체를 거쳐야 하므로, 넓은 컬럼과 댓글 수 서브쿼리를 전체 행에 계산하지 않기 위해서다.
+    -->
+    <select id="selectPosts" parameterType="BoardSearchVo" resultType="BoardPostVo">
+        WITH ROOT AS (
+            SELECT P.POST_ID
+                 , ROW_NUMBER() OVER (ORDER BY P.POST_ID) AS ROW_NO
+                 , ROW_NUMBER() OVER (<include refid="sqlOrderBy"/>) AS GROUP_SEQ
+            <include refid="sqlPostListFrom"/>
+        ), LIST AS (
+            SELECT R.POST_ID
+                 , R.ROW_NO
+                 , R.GROUP_SEQ
+                 , 0 AS REPLY_SEQ
+              FROM ROOT R
+             UNION ALL
+            SELECT A.POST_ID
+                 , NULL
+                 , R.GROUP_SEQ
+                 , A.POST_ID
+              FROM ROOT R
+             INNER JOIN TB_BOARD_POST A
+                ON A.PARENT_POST_ID = R.POST_ID
+               AND A.DELETED_YN = 'N'
+        )
+        SELECT P.POST_ID
+             , L.ROW_NO
+        <include refid="sqlPostColumns"/>
+          FROM (SELECT L.POST_ID
+                     , L.ROW_NO
+                     , L.GROUP_SEQ
+                     , L.REPLY_SEQ
+                  FROM LIST L
+                 ORDER BY L.GROUP_SEQ
+                        , L.REPLY_SEQ
+                 LIMIT #{size} OFFSET #{offset}) L
+         INNER JOIN TB_BOARD_POST P
+            ON P.POST_ID = L.POST_ID
+         INNER JOIN TB_BOARD_USER U
+            ON U.USER_ID = P.CREATED_BY
+         ORDER BY L.GROUP_SEQ
+                , L.REPLY_SEQ
+    </select>
+
+    <!-- 엑셀 다운로드용 게시글 목록 : 목록 조회와 같은 조건·정렬로 페이지 없이 전체 (건수 제한은 서비스에서 먼저 검사) -->
+    <select id="selectPostsForExcel" parameterType="BoardSearchVo" resultType="BoardPostVo">
+        SELECT P.POST_ID
+             , ROW_NUMBER() OVER (ORDER BY P.POST_ID) AS ROW_NO
+        <include refid="sqlPostColumns"/>
+        <include refid="sqlPostListFrom"/>
+        <include refid="sqlOrderBy"/>
+    </select>
+
+    <!--
+        원글 건수 조회 (붙박이글·삭제된 글 제외). 목록의 총 건수는 여기에 답글 건수(selectReplyPostsCnt)를 더한다.
+        작성자(TB_BOARD_USER)는 작성자 검색일 때만 조인한다. (CREATED_BY 는 NOT NULL + FK 이므로 조인해도 건수는 같다)
+    -->
+    <select id="selectPostsCnt" parameterType="BoardSearchVo" resultType="long">
+        SELECT COUNT(*) AS CNT
+          FROM TB_BOARD_POST P
+        <if test="keyword != null and keyword != '' and searchType == 'writer'">
+         INNER JOIN TB_BOARD_USER U
+            ON U.USER_ID = P.CREATED_BY
+        </if>
+         WHERE P.PARENT_POST_ID IS NULL
+           AND P.PINNED_YN = 'N'
+           AND P.DELETED_YN = 'N'
+        <include refid="sqlSearchConditions"/>
+    </select>
+
+    <!--
+        답글 목록 조회 : 붙박이글의 답글을 한 번에 읽는다. (일반 목록은 selectPosts 가 답글 행을 함께 펼친다)
+        원글별로 등록 순(POST_ID 오름차순)이며, 서비스가 원글의 replies 에 나누어 붙인다.
+    -->
+    <select id="selectReplyPosts" resultType="BoardPostVo">
+        SELECT P.POST_ID
+        <include refid="sqlPostColumns"/>
+          FROM TB_BOARD_POST P
+         INNER JOIN TB_BOARD_USER U
+            ON U.USER_ID = P.CREATED_BY
+         WHERE P.PARENT_POST_ID IN
+        <foreach collection="parentPostIds" item="parentPostId" open="(" separator=", " close=")">
+               #{parentPostId}
+        </foreach>
+           AND P.DELETED_YN = 'N'
+         ORDER BY P.PARENT_POST_ID
+                , P.POST_ID
+    </select>
+
+    <!--
+        엑셀 다운로드용 답글 : 검색 조건에 맞는 원글(selectPostsForExcel 과 같은 조건)의 답글 전체.
+        원글 ID 가 많을 수 있어 IN 목록 대신 같은 조건의 하위 질의로 원글을 고른다.
+        하위 질의 안의 P, U 는 sqlPostListFrom 의 별칭으로, 바깥의 P, U 와 다른 테이블 참조다.
+    -->
+    <select id="selectReplyPostsForExcel" parameterType="BoardSearchVo" resultType="BoardPostVo">
+        SELECT P.POST_ID
+        <include refid="sqlPostColumns"/>
+          FROM TB_BOARD_POST P
+         INNER JOIN TB_BOARD_USER U
+            ON U.USER_ID = P.CREATED_BY
+         WHERE P.DELETED_YN = 'N'
+           AND P.PARENT_POST_ID IN (SELECT P.POST_ID
+                                    <include refid="sqlPostListFrom"/>)
+         ORDER BY P.PARENT_POST_ID
+                , P.POST_ID
+    </select>
+
+    <!--
+        검색 조건에 맞는 원글의 답글 건수 (selectReplyPostsForExcel 과 같은 조건)
+        목록의 총 건수(원글 + 답글)와 엑셀 다운로드 최대 행 수 검사에 쓴다.
+    -->
+    <select id="selectReplyPostsCnt" parameterType="BoardSearchVo" resultType="long">
+        SELECT COUNT(*)
+          FROM TB_BOARD_POST R
+         WHERE R.DELETED_YN = 'N'
+           AND R.PARENT_POST_ID IN (SELECT P.POST_ID
+                                    <include refid="sqlPostListFrom"/>)
+    </select>
+
+    <!--
+        붙박이글 목록 조회 (작성일 내림차순 = 최신 글 먼저, 검색 조건·정렬·페이지와 무관)
+        같은 초에 등록된 글은 나중에 등록된 글(POST_ID 가 큰 글)이 먼저 나온다.
+    -->
+    <select id="selectPinnedPosts" resultType="BoardPostVo">
+        SELECT P.POST_ID
+        <include refid="sqlPostColumns"/>
+          FROM TB_BOARD_POST P
+         INNER JOIN TB_BOARD_USER U
+            ON U.USER_ID = P.CREATED_BY
+         WHERE P.PINNED_YN = 'Y'
+           AND P.DELETED_YN = 'N'
+         ORDER BY P.CREATED_AT DESC
+                , P.POST_ID DESC
+    </select>
+
+    <!--
+        붙박이글 검사 잠금 : 등록/수정 트랜잭션 안에서 selectPinnedCntForUpdate 바로 앞에 부른다.
+          - MVCC 라 MySQL 의 갭(next-key) 잠금이 없어 행 잠금으로는 새 붙박이글 INSERT 를 막지 못하고,
+            집계 함수(COUNT)와 FOR UPDATE 를 함께 쓸 수도 없다. 그래서 붙박이글 검사 전용 트랜잭션 권고 잠금을 잡는다.
+          - 같은 키로 잠그는 다른 트랜잭션은 이 트랜잭션이 끝날 때(커밋·롤백)까지 기다리고, 잠금은 자동으로 풀린다.
+          - READ COMMITTED 는 문장이 시작할 때의 스냅숏을 쓴다. 잠금을 건수 조회와 같은 문장에서 잡으면 기다린 뒤에도
+            다른 트랜잭션이 막 등록한 붙박이글을 보지 못하므로, 잠금과 건수 조회를 다른 문장으로 나눈다.
+          - 잠금 키는 문자열 'TB_BOARD_POST.PINNED_YN' 의 해시다. (다른 기능이 권고 잠금을 쓰면 다른 문자열을 쓴다)
+    -->
+    <select id="lockPinnedPosts" resultType="int">
+        SELECT 1
+          FROM (SELECT PG_ADVISORY_XACT_LOCK(HASHTEXT('TB_BOARD_POST.PINNED_YN'))) L
+    </select>
+
+    <!-- 붙박이글 건수 조회 : lockPinnedPosts 로 잠근 뒤 센다. 삭제된 붙박이글은 세지 않는다. -->
+    <select id="selectPinnedCntForUpdate" resultType="int">
+        SELECT COUNT(*)
+          FROM TB_BOARD_POST
+         WHERE PINNED_YN = 'Y'
+           AND DELETED_YN = 'N'
+        <if test="excludePostId != null">
+           AND POST_ID &lt;&gt; #{excludePostId}
+        </if>
+    </select>
+
+    <!--
+        게시글 단건 조회 (삭제된 글은 없는 글과 같다)
+          - PARENT_TITLE : 답글이면 원글 제목 (상세 화면의 원글 링크). 원글이 삭제되었으면 NULL
+          - PARENT_CREATED_BY : 답글이면 원글 작성자 ID (원글 작성자는 비밀 답글을 비밀번호 없이 본다)
+          - REPLY_CNT    : 원글이면 삭제되지 않은 답글 수 (상세 화면의 삭제 버튼 안내, IDX_POST_PARENT)
+    -->
+    <select id="selectPost" resultType="BoardPostVo">
+        SELECT P.POST_ID
+             , P.CONTENT
+        <include refid="sqlPostColumns"/>
+             , (SELECT PP.TITLE
+                  FROM TB_BOARD_POST PP
+                 WHERE PP.POST_ID = P.PARENT_POST_ID
+                   AND PP.DELETED_YN = 'N') AS PARENT_TITLE
+             , (SELECT PP.CREATED_BY
+                  FROM TB_BOARD_POST PP
+                 WHERE PP.POST_ID = P.PARENT_POST_ID) AS PARENT_CREATED_BY
+             , (SELECT COUNT(*)
+                  FROM TB_BOARD_POST R
+                 WHERE R.PARENT_POST_ID = P.POST_ID
+                   AND R.DELETED_YN = 'N') AS REPLY_CNT
+          FROM TB_BOARD_POST P
+         INNER JOIN TB_BOARD_USER U
+            ON U.USER_ID = P.CREATED_BY
+         WHERE P.POST_ID = #{postId}
+           AND P.DELETED_YN = 'N'
+    </select>
+
+    <!--
+        게시글 작성자 ID 조회 (삭제된 글·없는 글이면 NULL)
+        존재 여부나 작성자만 확인하면 될 때 본문(CONTENT)과 댓글 수를 읽지 않도록 selectPost 대신 쓴다.
+    -->
+    <select id="selectPostWriter" resultType="string">
+        SELECT CREATED_BY
+          FROM TB_BOARD_POST
+         WHERE POST_ID = #{postId}
+           AND DELETED_YN = 'N'
+    </select>
+
+    <!--
+        답글 규칙 검사용 게시글 요약 (삭제된 글·없는 글이면 NULL)
+        답글을 달 원글이 있는지, 그 글이 답글이나 붙박이글인지(답글 금지), 붙박이글로 바꾸려는 글이 답글인지 확인할 때 쓴다.
+    -->
+    <select id="selectPostRef" resultType="BoardPostVo">
+        SELECT POST_ID
+             , PARENT_POST_ID
+             , CASE WHEN PINNED_YN = 'Y' THEN TRUE ELSE FALSE END AS PINNED
+             , CREATED_BY
+          FROM TB_BOARD_POST
+         WHERE POST_ID = #{postId}
+           AND DELETED_YN = 'N'
+    </select>
+
+    <!--
+        비밀글 열람 검사용 게시글 요약 (삭제된 글·없는 글이면 NULL) : 댓글·첨부 파일·비밀번호 확인에서 쓴다.
+        SECRET_PASSWORD 는 bcrypt 해시다. 이 쿼리 결과는 응답으로 내보내지 않는다.
+    -->
+    <select id="selectPostAccess" resultType="BoardPostVo">
+        SELECT P.POST_ID
+             , P.PARENT_POST_ID
+             , P.CREATED_BY
+             , CASE WHEN P.SECRET_YN = 'Y' THEN TRUE ELSE FALSE END AS SECRET
+             , P.SECRET_PASSWORD
+             , (SELECT PP.CREATED_BY
+                  FROM TB_BOARD_POST PP
+                 WHERE PP.POST_ID = P.PARENT_POST_ID) AS PARENT_CREATED_BY
+          FROM TB_BOARD_POST P
+         WHERE P.POST_ID = #{postId}
+           AND P.DELETED_YN = 'N'
+    </select>
+
+    <!-- 원글에 삭제되지 않은 답글이 있는지 (IDX_POST_PARENT, 첫 행에서 멈춘다) -->
+    <select id="existsReplyPost" resultType="boolean">
+        SELECT EXISTS (SELECT 1
+                         FROM TB_BOARD_POST
+                        WHERE PARENT_POST_ID = #{postId}
+                          AND DELETED_YN = 'N')
+    </select>
+
+    <!-- 조회수 증가 (수정 이력이 아니므로 UPDATED_AT/UPDATED_BY 는 바꾸지 않는다) -->
+    <update id="updatePostViewCnt">
+        UPDATE TB_BOARD_POST
+           SET VIEW_CNT = VIEW_CNT + 1
+         WHERE POST_ID = #{postId}
+    </update>
+
+    <!--
+        공통 컬럼 : CREATED_BY / UPDATED_BY 의 #{createdBy} / #{updatedBy} 는 CommonColumnInterceptor 가
+                    실행 직전에 로그인 사용자 ID(UserSessionVo.userId)로 채운다. 서비스에서 값을 넣지 않는다.
+    -->
+
+    <!-- 게시글 등록 -->
+    <insert id="insertPost" parameterType="BoardPostVo" useGeneratedKeys="true" keyProperty="postId">
+        <!-- keyColumn 을 적지 않는다 : 드라이버가 RETURNING * 로 받은 첫 컬럼(POST_ID)을 postId 에 넣는다. -->
+        INSERT INTO TB_BOARD_POST (
+               PARENT_POST_ID
+             , TITLE
+             , CONTENT
+             , PINNED_YN
+             , SECRET_YN
+             , SECRET_PASSWORD
+             , CREATED_AT
+             , CREATED_BY
+             ) VALUES (
+               #{parentPostId}
+             , #{title}
+             , #{content}
+             , <include refid="sqlPinnedValue"/>
+             , <include refid="sqlSecretValue"/>
+             , <if test="secret != null and secret">#{secretPassword}</if><if test="secret == null or !secret">NULL</if>
+             , NOW()
+             , #{createdBy}
+             )
+    </insert>
+
+    <!-- 게시글 수정 (UPDATED_BY = 로그인 사용자, pinned 가 null 이면 붙박이글 여부는 그대로, 원글(PARENT_POST_ID)은 바꾸지 않는다) -->
+    <update id="updatePost" parameterType="BoardPostVo">
+        UPDATE TB_BOARD_POST
+           SET TITLE = #{title}
+             , CONTENT = #{content}
+        <if test="pinned != null">
+             , PINNED_YN = <include refid="sqlPinnedValue"/>
+        </if>
+        <!--
+            비밀글 : secret 이 null 이면 그대로, false 면 일반 글로(비밀번호 삭제),
+            true 면 비밀글로 하되 새 비밀번호(해시)가 있을 때만 바꾼다. (비밀글 수정에서 비밀번호를 비우면 기존 것 유지)
+        -->
+        <if test="secret != null">
+             , SECRET_YN = <include refid="sqlSecretValue"/>
+            <if test="!secret">
+             , SECRET_PASSWORD = NULL
+            </if>
+            <if test="secret and secretPassword != null">
+             , SECRET_PASSWORD = #{secretPassword}
+            </if>
+        </if>
+             , UPDATED_AT = NOW()
+             , UPDATED_BY = #{updatedBy}
+         WHERE POST_ID = #{postId}
+    </update>
+
+    <!--
+        게시글 삭제 (논리 삭제) : DELETED_YN = 'Y', 삭제 시각·삭제한 사용자는 UPDATED_AT / UPDATED_BY 에 남긴다.
+        이미 삭제된 글은 건드리지 않는다. 댓글·첨부 파일은 그대로 둔다.
+    -->
+    <update id="softDeletePost">
+        UPDATE TB_BOARD_POST
+           SET DELETED_YN = 'Y'
+             , UPDATED_AT = NOW()
+             , UPDATED_BY = #{updatedBy}
+         WHERE POST_ID = #{postId}
+           AND DELETED_YN = 'N'
+    </update>
+
+    <!-- 게시글 여러 건 삭제 (논리 삭제, 관리자 일괄 삭제). 반환값 = 실제로 삭제 처리한 건수 (이미 삭제된 글 제외) -->
+    <update id="softDeletePosts">
+        UPDATE TB_BOARD_POST
+           SET DELETED_YN = 'Y'
+             , UPDATED_AT = NOW()
+             , UPDATED_BY = #{updatedBy}
+         WHERE DELETED_YN = 'N'
+           AND POST_ID IN
+        <foreach collection="postIds" item="postId" open="(" separator=", " close=")">
+               #{postId}
+        </foreach>
+    </update>
+
+    <!--
+        답글 함께 삭제 (논리 삭제) : 관리자가 원글을 지우면 그 답글도 지운다. 원글이 없는 답글이 목록에 남지 않게 한다.
+        반환값 = 함께 삭제한 답글 수
+    -->
+    <update id="softDeleteReplyPosts">
+        UPDATE TB_BOARD_POST
+           SET DELETED_YN = 'Y'
+             , UPDATED_AT = NOW()
+             , UPDATED_BY = #{updatedBy}
+         WHERE DELETED_YN = 'N'
+           AND PARENT_POST_ID IN
+        <foreach collection="parentPostIds" item="parentPostId" open="(" separator=", " close=")">
+               #{parentPostId}
+        </foreach>
+    </update>
+
+    <!-- 게시글에 댓글이 있는지 (건수를 모두 세지 않고 첫 행에서 멈춘다) -->
+    <select id="existsCommentByPost" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM TB_BOARD_COMMENT WHERE POST_ID = #{postId})
+    </select>
+
+    <!-- 댓글 목록 조회 (SORT_PATH 순 = 부모 다음에 자식) -->
+    <select id="selectComments" resultType="BoardCommentVo">
+        SELECT C.COMMENT_ID
+             , C.POST_ID
+             , C.PARENT_ID
+             , C.DEPTH
+             , C.CONTENT
+             , U.USER_NAME AS WRITER
+             , C.CREATED_AT
+             , C.CREATED_BY
+             , C.UPDATED_AT
+             , C.UPDATED_BY
+          FROM TB_BOARD_COMMENT C
+         INNER JOIN TB_BOARD_USER U
+            ON U.USER_ID = C.CREATED_BY
+         WHERE C.POST_ID = #{postId}
+         ORDER BY C.SORT_PATH
+    </select>
+
+    <!-- 댓글 단건 조회 (삭제된 게시글의 댓글은 없는 댓글과 같다) -->
+    <select id="selectComment" resultType="BoardCommentVo">
+        SELECT C.COMMENT_ID
+             , C.POST_ID
+             , C.PARENT_ID
+             , C.DEPTH
+             , C.CONTENT
+             , U.USER_NAME AS WRITER
+             , C.SORT_PATH
+             , C.CREATED_AT
+             , C.CREATED_BY
+             , C.UPDATED_AT
+             , C.UPDATED_BY
+          FROM TB_BOARD_COMMENT C
+         INNER JOIN TB_BOARD_POST P
+            ON P.POST_ID = C.POST_ID
+           AND P.DELETED_YN = 'N'
+         INNER JOIN TB_BOARD_USER U
+            ON U.USER_ID = C.CREATED_BY
+         WHERE C.COMMENT_ID = #{commentId}
+    </select>
+
+    <!-- 하위 댓글이 있는지 (IDX_COMMENT_PARENT) -->
+    <select id="existsReply" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM TB_BOARD_COMMENT WHERE PARENT_ID = #{commentId})
+    </select>
+
+    <!-- 댓글 등록 -->
+    <insert id="insertComment" parameterType="BoardCommentVo" useGeneratedKeys="true" keyProperty="commentId">
+        INSERT INTO TB_BOARD_COMMENT (
+               POST_ID
+             , PARENT_ID
+             , DEPTH
+             , CONTENT
+             , SORT_PATH
+             , CREATED_AT
+             , CREATED_BY
+             ) VALUES (
+               #{postId}
+             , #{parentId,jdbcType=BIGINT}
+             , #{depth}
+             , #{content}
+             , #{sortPath}
+             , NOW()
+             , #{createdBy}
+             )
+    </insert>
+
+    <!-- 댓글 트리 정렬 경로 설정 (등록 과정의 일부이므로 UPDATED_AT/UPDATED_BY 는 바꾸지 않는다) -->
+    <update id="updateCommentSortPath">
+        UPDATE TB_BOARD_COMMENT
+           SET SORT_PATH = #{sortPath}
+         WHERE COMMENT_ID = #{commentId}
+    </update>
+
+    <!-- 댓글 수정 (UPDATED_BY = 로그인 사용자) -->
+    <update id="updateComment" parameterType="BoardCommentVo">
+        UPDATE TB_BOARD_COMMENT
+           SET CONTENT = #{content}
+             , UPDATED_AT = NOW()
+             , UPDATED_BY = #{updatedBy}
+         WHERE COMMENT_ID = #{commentId}
+    </update>
+
+    <!-- 댓글 삭제 -->
+    <delete id="deleteComment">
+        DELETE
+          FROM TB_BOARD_COMMENT
+         WHERE COMMENT_ID = #{commentId}
+    </delete>
+
+    <!--
+        댓글과 그 하위 댓글 전체 삭제 (관리자가 하위 댓글이 있는 댓글을 삭제할 때)
+          - 하위 댓글의 SORT_PATH 는 대상 댓글의 SORT_PATH + '/' 로 시작한다. (예: 0000000669 → 0000000669/0000000670/...)
+            SORT_PATH 는 숫자와 '/' 뿐이라 LIKE 와일드카드가 섞일 일이 없고 IDX_COMMENT_POST_PATH 를 탄다.
+          - PostgreSQL 은 DELETE 에 ORDER BY 를 쓸 수 없다. 외래 키(FK_COMMENT_PARENT)는 문장이 끝난 뒤 검사하므로
+            부모와 자식을 한 문장으로 함께 지우면 순서와 관계없이 통과한다.
+    -->
+    <delete id="deleteCommentTree">
+        DELETE
+          FROM TB_BOARD_COMMENT
+         WHERE POST_ID = #{postId}
+           AND (SORT_PATH = #{sortPath}
+            OR SORT_PATH LIKE CONCAT(#{sortPath}, '/%'))
+    </delete>
+
+    <!-- 게시글의 첨부 파일 목록 조회 -->
+    <select id="selectFilesByPost" resultType="BoardFileVo">
+        SELECT FILE_ID
+             , POST_ID
+             , ORIGIN_FILE_NAME
+             , STORED_FILE_NAME
+             , FILE_EXT
+             , FILE_SIZE
+             , CONTENT_TYPE
+             , FILE_PATH
+             , CREATED_AT
+             , CREATED_BY
+             , UPDATED_AT
+             , UPDATED_BY
+          FROM TB_BOARD_FILE
+         WHERE POST_ID = #{postId}
+         ORDER BY FILE_ID
+    </select>
+
+    <!-- 첨부 파일 단건 조회 (삭제된 게시글의 첨부 파일은 내려받을 수 없다) -->
+    <select id="selectFile" resultType="BoardFileVo">
+        SELECT F.FILE_ID
+             , F.POST_ID
+             , F.ORIGIN_FILE_NAME
+             , F.STORED_FILE_NAME
+             , F.FILE_EXT
+             , F.FILE_SIZE
+             , F.CONTENT_TYPE
+             , F.FILE_PATH
+             , F.CREATED_AT
+             , F.CREATED_BY
+             , F.UPDATED_AT
+             , F.UPDATED_BY
+          FROM TB_BOARD_FILE F
+         INNER JOIN TB_BOARD_POST P
+            ON P.POST_ID = F.POST_ID
+           AND P.DELETED_YN = 'N'
+         WHERE F.FILE_ID = #{fileId}
+    </select>
+
+    <!-- 첨부 파일 등록 -->
+    <insert id="insertFile" parameterType="BoardFileVo" useGeneratedKeys="true" keyProperty="fileId">
+        INSERT INTO TB_BOARD_FILE (
+               POST_ID
+             , ORIGIN_FILE_NAME
+             , STORED_FILE_NAME
+             , FILE_EXT
+             , FILE_SIZE
+             , CONTENT_TYPE
+             , FILE_PATH
+             , CREATED_AT
+             , CREATED_BY
+             ) VALUES (
+               #{postId}
+             , #{originFileName}
+             , #{storedFileName}
+             , #{fileExt,jdbcType=VARCHAR}
+             , #{fileSize}
+             , #{contentType,jdbcType=VARCHAR}
+             , #{filePath}
+             , NOW()
+             , #{createdBy}
+             )
+    </insert>
+
+</mapper>

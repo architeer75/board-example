@@ -1,0 +1,551 @@
+### ============================================================
+### board-app 회원 가입 / 회원 정보 / 개인정보 수정 / 회원 사진 REST API 테스트 (IntelliJ IDEA HTTP Client)
+###   - 위에서부터 순서대로 실행한다. 01-01 이 이번 실행에 쓸 새 사용자 ID 를 만들어 변수에 저장한다.
+###   - 회원 가입은 로그인 없이 호출한다. 가입 요청이 오면 기존 로그인 세션은 없어진다.
+###   - 사용자 ID = 로그인 ID (PK, 대소문자 구분 없음). 규칙 : 영문 소문자로 시작, 영문 소문자/숫자/._ 4~20자
+###     비밀번호 : 공백 없이 8~100자, 영문과 숫자 포함 / 사용자 이름 2~50자 / 이메일 형식
+###   - 주소는 도로명주소 검색(test-api-zipcode.http) 결과의 roadAddrMgtNo 와 상세 주소만 보낸다.
+###     우편번호·기본 주소는 서버가 TB_ZIPCODE 에서 찾아 채운다.
+###   - 회원 사진(05)은 저장소의 기본 사진 파일(frontend/src/assets/images/default-photo.png)을 올려 본다.
+###     내 사진으로 시험하려면 파일 경로와 filename 만 바꾼다. (PNG·JPG, 최대 10MB)
+###   - 실행할 때마다 회원이 두 명(02-01, 02-10) 가입된다. 지우려면 (본인을 등록자·수정자로 참조하므로 먼저 등록자·수정자를 바꾼다)
+###       UPDATE TB_BOARD_USER SET CREATED_BY = 'system', UPDATED_BY = NULL WHERE USER_ID LIKE 'apitest%';
+###       DELETE FROM TB_BOARD_USER WHERE USER_ID LIKE 'apitest%';
+### ============================================================
+@userUrl = http://localhost:8080/api/user/v1
+@authUrl = http://localhost:8080/api/auth/v1
+@zipcodeUrl = http://localhost:8080/api/zipcode/v1
+
+### 00. 로그아웃 (로그인 안 된 상태에서 시작. 세션이 없어도 성공)
+POST {{authUrl}}/logout
+
+
+### ------------------------------------------------------------
+### 01. 준비 : 주소 검색으로 도로명주소관리번호 얻기 + 이번 실행에 쓸 사용자 ID 만들기
+### ------------------------------------------------------------
+
+### 01-01. 도로명주소 검색 (로그인 불필요) → roadAddrMgtNo 저장, 새 사용자 ID 생성 (apitest + 시각)
+GET {{zipcodeUrl}}/addresses?keyword=세종대로 209
+
+> {%
+    client.test("주소 1건 이상", function () { client.assert(response.body.data.totalCount > 0, "검색 결과 없음"); });
+    client.global.set("roadAddrMgtNo", response.body.data.content[0].roadAddrMgtNo);
+    var stamp = String(Date.now()).slice(-9);
+    client.global.set("newUserId", "apitest" + stamp);
+    client.global.set("newUserName", "API시험" + stamp);
+    client.log("newUserId = apitest" + stamp + ", roadAddrMgtNo = " + response.body.data.content[0].roadAddrMgtNo);
+%}
+
+
+### ------------------------------------------------------------
+### 02. 회원 가입 (02-01 만 성공, 나머지는 오류 응답 확인)
+### ------------------------------------------------------------
+
+### 02-01. 회원 가입 (201, USER / ACTIVE 로 등록되어 바로 로그인할 수 있다. 상세 주소는 앞뒤 공백을 지운다)
+POST {{userUrl}}/signup
+Content-Type: application/json
+
+{
+  "userId": "{{newUserId}}",
+  "password": "board1234",
+  "passwordConfirm": "board1234",
+  "userName": "{{newUserName}}",
+  "email": "{{newUserId}}@example.com",
+  "roadAddrMgtNo": "{{roadAddrMgtNo}}",
+  "addressDetail": "  3층 301호  "
+}
+
+> {%
+    client.test("201 Created", function () { client.assert(response.status === 201, "status " + response.status); });
+    client.test("우편번호·기본 주소는 서버가 채운다", function () {
+        client.assert(response.body.data.zipcode === "03171", "zipcode " + response.body.data.zipcode);
+        client.assert(response.body.data.address === "서울특별시 종로구 세종대로 209", "address " + response.body.data.address);
+    });
+%}
+
+
+### 02-02. 회원 가입 - 같은 사용자 ID (409 USER_ID_DUPLICATED. 가입 ID 는 소문자만 받지만 기존 ID 와는 대소문자 구분 없이 비교한다)
+POST {{userUrl}}/signup
+Content-Type: application/json
+
+{
+  "userId": "{{newUserId}}",
+  "password": "board1234",
+  "passwordConfirm": "board1234",
+  "userName": "{{newUserName}}2",
+  "email": "{{newUserId}}.2@example.com",
+  "roadAddrMgtNo": "{{roadAddrMgtNo}}"
+}
+
+
+### 02-03. 회원 가입 - 이미 있는 사용자 이름 (409 USER_NAME_DUPLICATED)
+POST {{userUrl}}/signup
+Content-Type: application/json
+
+{
+  "userId": "{{newUserId}}x",
+  "password": "board1234",
+  "passwordConfirm": "board1234",
+  "userName": "{{newUserName}}",
+  "email": "{{newUserId}}.3@example.com",
+  "roadAddrMgtNo": "{{roadAddrMgtNo}}"
+}
+
+
+### 02-04. 회원 가입 - 이미 있는 이메일 (409 EMAIL_DUPLICATED)
+POST {{userUrl}}/signup
+Content-Type: application/json
+
+{
+  "userId": "{{newUserId}}y",
+  "password": "board1234",
+  "passwordConfirm": "board1234",
+  "userName": "{{newUserName}}4",
+  "email": "{{newUserId}}@example.com",
+  "roadAddrMgtNo": "{{roadAddrMgtNo}}"
+}
+
+
+### 02-05. 회원 가입 - 입력값 형식 오류 (400 INVALID_INPUT, errors[] 에 userId·password·userName·email·roadAddrMgtNo)
+POST {{userUrl}}/signup
+Content-Type: application/json
+
+{
+  "userId": "1abc",
+  "password": "12345678",
+  "passwordConfirm": "12345678",
+  "userName": "a",
+  "email": "not-an-email",
+  "roadAddrMgtNo": ""
+}
+
+
+### 02-05-01. 다국어 - 같은 입력값 오류를 영어로 (400 INVALID_INPUT)
+POST {{userUrl}}/signup
+Content-Type: application/json
+Accept-Language: en
+
+{
+  "userId": "1abc",
+  "password": "12345678",
+  "passwordConfirm": "12345678",
+  "userName": "a",
+  "email": "not-an-email",
+  "roadAddrMgtNo": ""
+}
+
+
+### 02-06. 회원 가입 - 비밀번호 확인 불일치 (400 PASSWORD_CONFIRM_MISMATCH)
+POST {{userUrl}}/signup
+Content-Type: application/json
+
+{
+  "userId": "{{newUserId}}z",
+  "password": "board1234",
+  "passwordConfirm": "board12345",
+  "userName": "{{newUserName}}6",
+  "email": "{{newUserId}}.6@example.com",
+  "roadAddrMgtNo": "{{roadAddrMgtNo}}"
+}
+
+
+### 02-07. 회원 가입 - 관리자 권한으로 가입 (403 SIGNUP_ADMIN_NOT_ALLOWED)
+POST {{userUrl}}/signup
+Content-Type: application/json
+
+{
+  "userId": "{{newUserId}}w",
+  "password": "board1234",
+  "passwordConfirm": "board1234",
+  "userName": "{{newUserName}}7",
+  "email": "{{newUserId}}.7@example.com",
+  "roadAddrMgtNo": "{{roadAddrMgtNo}}",
+  "userRole": "ADMIN"
+}
+
+
+### 02-08. 회원 가입 - 없는 주소 (400 ADDRESS_NOT_FOUND : 26자리지만 TB_ZIPCODE 에 없음)
+POST {{userUrl}}/signup
+Content-Type: application/json
+
+{
+  "userId": "{{newUserId}}v",
+  "password": "board1234",
+  "passwordConfirm": "board1234",
+  "userName": "{{newUserName}}8",
+  "email": "{{newUserId}}.8@example.com",
+  "roadAddrMgtNo": "99999999999999999999999999"
+}
+
+
+### 02-09. 회원 가입 - 우편번호·주소를 직접 보내도 무시된다 (400 ADDRESS_NOT_FOUND : roadAddrMgtNo 로만 주소를 정한다)
+POST {{userUrl}}/signup
+Content-Type: application/json
+
+{
+  "userId": "{{newUserId}}u",
+  "password": "board1234",
+  "passwordConfirm": "board1234",
+  "userName": "{{newUserName}}9",
+  "email": "{{newUserId}}.9@example.com",
+  "roadAddrMgtNo": "99999999999999999999999999",
+  "zipcode": "99999",
+  "address": "가짜 주소"
+}
+
+
+### 02-10. 사진과 함께 회원 가입 (201, multipart : 가입 항목은 폼 필드, 사진은 photo 파트. photo 를 빼면 기본 사진)
+POST {{userUrl}}/signup
+Content-Type: multipart/form-data; boundary=BoardBoundary
+
+--BoardBoundary
+Content-Disposition: form-data; name="userId"
+
+{{newUserId}}p
+--BoardBoundary
+Content-Disposition: form-data; name="password"
+
+board1234
+--BoardBoundary
+Content-Disposition: form-data; name="passwordConfirm"
+
+board1234
+--BoardBoundary
+Content-Disposition: form-data; name="userName"
+
+{{newUserName}}p
+--BoardBoundary
+Content-Disposition: form-data; name="email"
+
+{{newUserId}}p@example.com
+--BoardBoundary
+Content-Disposition: form-data; name="roadAddrMgtNo"
+
+{{roadAddrMgtNo}}
+--BoardBoundary
+Content-Disposition: form-data; name="photo"; filename="me.png"
+Content-Type: image/png
+
+< ./frontend/src/assets/images/default-photo.png
+--BoardBoundary--
+
+> {%
+    client.test("201 Created", function () { client.assert(response.status === 201, "status " + response.status); });
+    client.test("사진 버전이 있다", function () { client.assert(response.body.data.photoVersion > 0, "photoVersion"); });
+%}
+
+
+### 02-11. 사진과 함께 회원 가입 - PNG·JPG 가 아닌 파일 (400 PHOTO_INVALID_TYPE : 확장자는 .png 지만 내용이 텍스트)
+POST {{userUrl}}/signup
+Content-Type: multipart/form-data; boundary=BoardBoundary
+
+--BoardBoundary
+Content-Disposition: form-data; name="userId"
+
+{{newUserId}}q
+--BoardBoundary
+Content-Disposition: form-data; name="password"
+
+board1234
+--BoardBoundary
+Content-Disposition: form-data; name="passwordConfirm"
+
+board1234
+--BoardBoundary
+Content-Disposition: form-data; name="userName"
+
+{{newUserName}}q
+--BoardBoundary
+Content-Disposition: form-data; name="email"
+
+{{newUserId}}q@example.com
+--BoardBoundary
+Content-Disposition: form-data; name="roadAddrMgtNo"
+
+{{roadAddrMgtNo}}
+--BoardBoundary
+Content-Disposition: form-data; name="photo"; filename="me.png"
+Content-Type: image/png
+
+이 파일은 그림이 아니다.
+--BoardBoundary--
+
+
+### ------------------------------------------------------------
+### 03. 가입한 회원으로 로그인 / 회원 정보 조회 (로그인 필요)
+###     주소는 본인과 관리자에게만 모두 보여 주고, 다른 사용자에게는 시도·시군구까지만 보여 준다. (addressMasked)
+### ------------------------------------------------------------
+
+### 03-01. 가입한 회원으로 로그인 (로그인은 대문자로 입력해도 같은 사용자다. 응답 userId 는 DB 에 저장된 값)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "{{newUserId}}",
+  "password": "board1234"
+}
+
+
+### 03-02. 로그인 사용자 조회
+GET {{authUrl}}/me
+
+
+### 03-03. 본인 회원 정보 조회 (우편번호·기본 주소·상세 주소 모두, addressMasked = false)
+GET {{userUrl}}/users/{{newUserId}}
+
+
+### 03-04. 다른 회원 정보 조회 (주소가 있으면 시도·시군구까지만, addressMasked = true)
+GET {{userUrl}}/users/hungry_hamster
+
+
+### 03-05. 없는 회원 정보 조회 (404 USER_NOT_FOUND)
+GET {{userUrl}}/users/no_such_user
+
+
+### 03-06. 관리자로 로그인 → 가입한 회원 정보 조회 (관리자는 주소 전체를 본다)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "system",
+  "password": "1"
+}
+
+
+### 03-07. 관리자가 가입한 회원 정보 조회
+GET {{userUrl}}/users/{{newUserId}}
+
+
+### 03-08. 로그아웃
+POST {{authUrl}}/logout
+
+
+### 03-09. 로그아웃 후 회원 정보 조회 (401 SESSION_EXPIRED : 없앤 세션의 쿠키가 남아 있으므로. 쿠키가 없으면 401 LOGIN_REQUIRED)
+GET {{userUrl}}/users/{{newUserId}}
+
+
+### ------------------------------------------------------------
+### 04. 개인정보 수정 (PUT /me : 로그인한 본인의 이메일, 주소, 비밀번호. 경로에 사용자 ID 가 없으므로 다른 사람 정보는 못 바꾼다)
+###     - roadAddrMgtNo 를 생략하면 우편번호·기본 주소는 그대로 두고 상세 주소만 바꾼다.
+###     - password 를 생략하거나 비우면 비밀번호는 그대로다. 바꿀 때는 passwordConfirm, currentPassword 가 필요하다.
+### ------------------------------------------------------------
+
+### 04-01. 가입한 회원으로 다시 로그인
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "{{newUserId}}",
+  "password": "board1234"
+}
+
+
+### 04-02. 이메일·상세 주소만 수정 (200, 우편번호·기본 주소는 그대로 03171 / 세종대로 209)
+PUT {{userUrl}}/me
+Content-Type: application/json
+
+{
+  "email": "{{newUserId}}@example.org",
+  "addressDetail": "5층 501호"
+}
+
+> {%
+    client.test("200 OK", function () { client.assert(response.status === 200, "status " + response.status); });
+    client.test("주소는 그대로, 이메일·상세 주소만 바뀐다", function () {
+        client.assert(response.body.data.zipcode === "03171", "zipcode " + response.body.data.zipcode);
+        client.assert(response.body.data.addressDetail === "5층 501호", "detail " + response.body.data.addressDetail);
+    });
+%}
+
+
+### 04-03. 로그인 사용자 조회 (세션의 email 도 바뀐 값이다)
+GET {{authUrl}}/me
+
+
+### 04-04. 새 주소로 수정 (200, 01-01 에서 얻은 주소로 다시 저장. 서버가 우편번호·기본 주소를 채운다)
+PUT {{userUrl}}/me
+Content-Type: application/json
+
+{
+  "email": "{{newUserId}}@example.org",
+  "roadAddrMgtNo": "{{roadAddrMgtNo}}",
+  "addressDetail": "3층 301호"
+}
+
+
+### 04-05. 다른 사용자의 이메일 (409 EMAIL_DUPLICATED, 자기 이메일을 그대로 두면 통과한다)
+PUT {{userUrl}}/me
+Content-Type: application/json
+
+{
+  "email": "blueowl@naver.com",
+  "addressDetail": "3층 301호"
+}
+
+
+### 04-06. 입력값 형식 오류 (400 INVALID_INPUT, errors[] 에 email·password·roadAddrMgtNo)
+PUT {{userUrl}}/me
+Content-Type: application/json
+
+{
+  "email": "not-email",
+  "roadAddrMgtNo": "",
+  "currentPassword": "board1234",
+  "password": "short1",
+  "passwordConfirm": "short1"
+}
+
+
+### 04-07. 새 비밀번호 확인 불일치 (400 PASSWORD_CONFIRM_MISMATCH)
+PUT {{userUrl}}/me
+Content-Type: application/json
+
+{
+  "email": "{{newUserId}}@example.org",
+  "currentPassword": "board1234",
+  "password": "board5678",
+  "passwordConfirm": "board56789"
+}
+
+
+### 04-08. 현재 비밀번호 틀림 (400 CURRENT_PASSWORD_MISMATCH, 비우거나 생략해도 같다)
+PUT {{userUrl}}/me
+Content-Type: application/json
+
+{
+  "email": "{{newUserId}}@example.org",
+  "currentPassword": "wrong1234",
+  "password": "board5678",
+  "passwordConfirm": "board5678"
+}
+
+
+### 04-09. 비밀번호 변경 (200, 모든 자동 로그인 토큰을 폐기한다. 지금 로그인 세션은 유지)
+PUT {{userUrl}}/me
+Content-Type: application/json
+
+{
+  "email": "{{newUserId}}@example.org",
+  "currentPassword": "board1234",
+  "password": "board5678",
+  "passwordConfirm": "board5678"
+}
+
+
+### 04-10. 로그아웃 → 예전 비밀번호로 로그인 (401 LOGIN_FAILED)
+POST {{authUrl}}/logout
+
+###
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "{{newUserId}}",
+  "password": "board1234"
+}
+
+
+### 04-11. 새 비밀번호로 로그인 (200)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "{{newUserId}}",
+  "password": "board5678"
+}
+
+
+### 04-12. 로그아웃
+POST {{authUrl}}/logout
+
+
+### 04-13. 로그인 없이 개인정보 수정 (401 SESSION_EXPIRED 또는 LOGIN_REQUIRED)
+PUT {{userUrl}}/me
+Content-Type: application/json
+
+{
+  "email": "{{newUserId}}@example.org"
+}
+
+
+### ------------------------------------------------------------
+### 05. 회원 사진 (TB_BOARD_USER.PHOTO, MEDIUMBLOB)
+###     - 조회 GET /users/{userId}/photo : 이미지(image/png, image/jpeg)로 내려준다. 로그인하면 다른 회원의 사진도 본다.
+###     - 변경 PUT /me/photo (multipart, photo 파트) / 기본 사진으로 DELETE /me/photo : 로그인한 본인만
+###     - PNG·JPG 만(400 PHOTO_INVALID_TYPE), 최대 10MB(413 PHOTO_SIZE_EXCEEDED, multipart 한도를 넘으면 413 FILE_SIZE_EXCEEDED)
+### ------------------------------------------------------------
+
+### 05-01. 가입한 회원으로 로그인 (04-09 에서 바꾼 비밀번호)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userId": "{{newUserId}}",
+  "password": "board5678"
+}
+
+
+### 05-02. 내 사진 조회 (200 image/png : 02-01 은 사진 없이 가입했으므로 기본 사진, Cache-Control private 1일)
+GET {{userUrl}}/users/{{newUserId}}/photo
+
+> {%
+    client.test("PNG 이미지", function () {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.contentType.mimeType === "image/png", "type " + response.contentType.mimeType);
+    });
+%}
+
+
+### 05-03. 다른 회원의 사진 조회 (200, 02-10 에서 사진과 함께 가입한 회원)
+GET {{userUrl}}/users/{{newUserId}}p/photo
+
+
+### 05-04. 없는 회원의 사진 (404 USER_NOT_FOUND)
+GET {{userUrl}}/users/no_such_user/photo
+
+
+### 05-05. 내 사진 변경 (200, photoVersion 이 바뀐다. 화면은 사진 주소에 ?v=photoVersion 을 붙인다)
+PUT {{userUrl}}/me/photo
+Content-Type: multipart/form-data; boundary=BoardBoundary
+
+--BoardBoundary
+Content-Disposition: form-data; name="photo"; filename="me.png"
+Content-Type: image/png
+
+< ./frontend/src/assets/images/default-photo.png
+--BoardBoundary--
+
+
+### 05-06. 내 사진 변경 - 허용하지 않는 확장자 (400 PHOTO_INVALID_TYPE)
+PUT {{userUrl}}/me/photo
+Content-Type: multipart/form-data; boundary=BoardBoundary
+
+--BoardBoundary
+Content-Disposition: form-data; name="photo"; filename="me.gif"
+Content-Type: image/gif
+
+< ./frontend/src/assets/images/default-photo.png
+--BoardBoundary--
+
+
+### 05-07. 내 사진 변경 - photo 파트 없음 (400 INVALID_INPUT)
+PUT {{userUrl}}/me/photo
+Content-Type: multipart/form-data; boundary=BoardBoundary
+
+--BoardBoundary
+Content-Disposition: form-data; name="file"; filename="me.png"
+Content-Type: image/png
+
+< ./frontend/src/assets/images/default-photo.png
+--BoardBoundary--
+
+
+### 05-08. 내 사진을 기본 사진으로 (200)
+DELETE {{userUrl}}/me/photo
+
+
+### 05-09. 로그아웃 → 로그인 없이 사진 조회 (401 SESSION_EXPIRED 또는 LOGIN_REQUIRED)
+POST {{authUrl}}/logout
+
+###
+GET {{userUrl}}/users/{{newUserId}}/photo
