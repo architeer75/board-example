@@ -70,7 +70,7 @@
 
     <!--
         사용자 목록 정렬 : sort / order 는 AdminSearchVo 에서 허용 값만 검증되지만,
-        SQL 주입을 원천 차단하기 위해 ${} 를 쓰지 않고 choose 로 고정된 컬럼/방향만 출력한다. (BoardMapper.sqlOrderBy 와 같은 방식)
+        SQL 주입을 원천 차단하기 위해 문자열 치환 구문을 쓰지 않고 choose 로 고정된 컬럼/방향만 출력한다. (BoardMapper.sqlOrderBy 와 같은 방식)
         기본 정렬은 가입일 내림차순(최근 가입 먼저)이다. 같은 값끼리는 USER_ID 를 같은 방향으로 정렬해 순서를 고정한다.
         게시글 수(POST_CNT)는 userColumns 의 별칭으로 정렬한다. 마지막 로그인이 없는(NULL) 사용자는 오름차순이면 맨 앞, 내림차순이면 맨 뒤다.
     -->

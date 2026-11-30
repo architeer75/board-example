@@ -20,43 +20,47 @@
     <sql id="sqlContentSearchable">
         <choose>
             <when test="viewerAdmin">TRUE</when>
-            <otherwise>(${post}.SECRET_YN = 'N' OR ${post}.CREATED_BY = #{viewerId})</otherwise>
+            <otherwise>(S.SECRET_YN = 'N' OR S.CREATED_BY = #{viewerId})</otherwise>
         </choose>
     </sql>
 
     <!--
-        검색어 일치 조건 하나 (앞에 AND 가 없는 식). 원글(P, U)과 답글(R, RU)에 같은 조건을 쓰려고 별칭을 속성으로 받는다.
-        별칭은 아래 include 에서 고정한 값뿐이다. (사용자 입력이 아니므로 ${} 를 써도 SQL 주입이 없다)
+        검색어 일치 조건 하나 (앞에 AND 가 없는 식). 검색 대상 게시글은 S, 그 작성자는 SU 로 고정한다. (sqlSearchConditions 의 하위 질의)
+        별칭을 include 속성으로 받아 문자열 치환하지 않는다. 바인딩(#{})은 값만 넣을 수 있어 별칭·컬럼 같은 식별자에는 쓸 수 없고,
+        문자열 치환은 고정 값이라도 SQL 을 그대로 바꾸므로 보안 점검 기준상 쓰지 않는다. 그래서 원글·답글을 한 하위 질의에서 함께 찾는다.
         searchType 생략 또는 titleContent 이면 제목+내용, writer 는 작성자명 TB_BOARD_USER.USER_NAME
         제목은 비밀글도 목록에 보이므로 늘 검색하고, 본문은 sqlContentSearchable 인 글만 검색한다.
     -->
     <sql id="sqlKeywordMatch">
         <choose>
-            <when test="searchType == 'title'">${post}.TITLE LIKE CONCAT('%', #{keyword}, '%')</when>
-            <when test="searchType == 'content'">(${post}.CONTENT LIKE CONCAT('%', #{keyword}, '%') AND <include refid="sqlContentSearchable"/>)</when>
-            <when test="searchType == 'writer'">${user}.USER_NAME LIKE CONCAT('%', #{keyword}, '%')</when>
-            <otherwise>(${post}.TITLE LIKE CONCAT('%', #{keyword}, '%')
-                    OR (${post}.CONTENT LIKE CONCAT('%', #{keyword}, '%') AND <include refid="sqlContentSearchable"/>))</otherwise>
+            <when test="searchType == 'title'">S.TITLE LIKE CONCAT('%', #{keyword}, '%')</when>
+            <when test="searchType == 'content'">(S.CONTENT LIKE CONCAT('%', #{keyword}, '%') AND <include refid="sqlContentSearchable"/>)</when>
+            <when test="searchType == 'writer'">SU.USER_NAME LIKE CONCAT('%', #{keyword}, '%')</when>
+            <otherwise>(S.TITLE LIKE CONCAT('%', #{keyword}, '%')
+                    OR (S.CONTENT LIKE CONCAT('%', #{keyword}, '%') AND <include refid="sqlContentSearchable"/>))</otherwise>
         </choose>
     </sql>
 
-    <!-- 게시글 검색 조건 : 원글이 맞거나, 삭제되지 않은 답글 중 하나라도 맞으면 그 원글을 찾는다. (IDX_POST_PARENT) -->
+    <!--
+        게시글 검색 조건 : 원글이 맞거나, 삭제되지 않은 답글 중 하나라도 맞으면 그 원글을 찾는다.
+          - 하위 질의는 검색어에 맞는 게시글(원글·답글)을 모두 찾아 원글 ID 로 바꾼다. (답글은 PARENT_POST_ID, 원글은 자기 POST_ID)
+          - 원글과 답글에 같은 조건(sqlKeywordMatch)을 한 번만 쓰므로 별칭을 바꿔 가며 include 할 필요가 없다.
+          - 원글 자신의 삭제·붙박이글 여부는 바깥 질의(P)가 거른다.
+    -->
     <sql id="sqlSearchConditions">
         <if test="keyword != null and keyword != ''">
-           AND (<include refid="sqlKeywordMatch"><property name="post" value="P"/><property name="user" value="U"/></include>
-                OR EXISTS (SELECT 1
-                             FROM TB_BOARD_POST R
-                            INNER JOIN TB_BOARD_USER RU
-                               ON RU.USER_ID = R.CREATED_BY
-                            WHERE R.PARENT_POST_ID = P.POST_ID
-                              AND R.DELETED_YN = 'N'
-                              AND <include refid="sqlKeywordMatch"><property name="post" value="R"/><property name="user" value="RU"/></include>))
+           AND P.POST_ID IN (SELECT COALESCE(S.PARENT_POST_ID, S.POST_ID)
+                               FROM TB_BOARD_POST S
+                              INNER JOIN TB_BOARD_USER SU
+                                 ON SU.USER_ID = S.CREATED_BY
+                              WHERE S.DELETED_YN = 'N'
+                                AND <include refid="sqlKeywordMatch"/>)
         </if>
     </sql>
 
     <!--
         게시글 목록 정렬 : sort / order 는 BoardSearchVo 에서 허용 값만 검증되지만,
-        SQL 주입을 원천 차단하기 위해 ${} 를 쓰지 않고 choose 로 고정된 컬럼/방향만 출력한다.
+        SQL 주입을 원천 차단하기 위해 문자열 치환 구문을 쓰지 않고 choose 로 고정된 컬럼/방향만 출력한다.
         기본 정렬은 작성일 내림차순(최신 글 먼저, BoardSearchVo.DEFAULT_SORT / DEFAULT_ORDER)이다.
         번호(no)는 POST_ID 순서와 같으므로 POST_ID 로 정렬하고, 같은 값끼리는 POST_ID 를 같은 방향으로 정렬해 순서를 고정한다.
         (작성일 내림차순이면 같은 초에 등록된 글(엑셀 업로드 등)도 나중에 등록된 글이 먼저 나온다)
@@ -200,15 +204,11 @@
 
     <!--
         원글 건수 조회 (붙박이글·삭제된 글 제외). 목록의 총 건수는 여기에 답글 건수(selectReplyPostsCnt)를 더한다.
-        작성자(TB_BOARD_USER)는 작성자 검색일 때만 조인한다. (CREATED_BY 는 NOT NULL + FK 이므로 조인해도 건수는 같다)
+        작성자 검색은 검색 조건(sqlSearchConditions)의 하위 질의가 작성자를 조인하므로 여기서는 TB_BOARD_USER 를 조인하지 않는다.
     -->
     <select id="selectPostsCnt" parameterType="BoardSearchVo" resultType="long">
         SELECT COUNT(*) AS CNT
           FROM TB_BOARD_POST P
-        <if test="keyword != null and keyword != '' and searchType == 'writer'">
-         INNER JOIN TB_BOARD_USER U
-            ON U.USER_ID = P.CREATED_BY
-        </if>
          WHERE P.PARENT_POST_ID IS NULL
            AND P.PINNED_YN = 'N'
            AND P.DELETED_YN = 'N'

@@ -20,30 +20,32 @@
           - 목록은 모은 PK 로 TB_ZIPCODE 를 다시 조인해 정렬한다. (지연 조인, 넓은 컬럼을 UNION 중복 제거에 쓰지 않는다)
           - 건수는 PK 만 센다.
     -->
-    <sql id="regionCondition">
-        <foreach collection="q.regions" item="region">
-           AND (${alias}.SIDO_NM LIKE CONCAT(#{region}, '%')
-                OR ${alias}.SIGUNGU_NM LIKE CONCAT('%', #{region}, '%')
-                OR ${alias}.LEGAL_EMD_NM = #{region})
-        </foreach>
-    </sql>
-
+    <!--
+        별칭은 SQL 조각마다 고정한다. (include 속성으로 별칭을 받아 문자열 치환하지 않는다. 보안 점검 기준)
+          - 지역 조건은 법정동 목록(D)과 도로명 검색(Z) 두 곳에서만 쓰므로 각 질의에 직접 쓴다.
+          - 지번 조건은 대표 지번(TB_ZIPCODE)과 관련 지번(TB_ZIPCODE_JIBUN)에 같이 쓰므로 두 질의 모두 별칭을 J 로 둔다.
+            (UNION 의 각 SELECT 는 따로 해석되므로 같은 별칭을 써도 겹치지 않는다. 두 테이블의 지번 컬럼 이름은 같다)
+    -->
     <sql id="legalDongCodes">
         SELECT D.LEGAL_DONG_CD
           FROM TB_ZIPCODE_LEGAL_DONG D
          WHERE (D.LEGAL_EMD_NM LIKE CONCAT(#{q.name}, '%') OR D.LEGAL_RI_NM LIKE CONCAT(#{q.name}, '%'))
-        <include refid="regionCondition"><property name="alias" value="D"/></include>
+        <foreach collection="q.regions" item="region">
+           AND (D.SIDO_NM LIKE CONCAT(#{region}, '%')
+                OR D.SIGUNGU_NM LIKE CONCAT('%', #{region}, '%')
+                OR D.LEGAL_EMD_NM = #{region})
+        </foreach>
     </sql>
 
-    <!-- 지번 조건 (alias = TB_ZIPCODE 또는 TB_ZIPCODE_JIBUN 의 별칭, 지역 조건은 법정동 목록에서 거른다) -->
+    <!-- 지번 조건 (J = TB_ZIPCODE 또는 TB_ZIPCODE_JIBUN, 지역 조건은 법정동 목록에서 거른다) -->
     <sql id="jibunCondition">
-         WHERE ${alias}.LEGAL_DONG_CD IN (<include refid="legalDongCodes"/>)
-           AND ${alias}.MOUNTAIN_YN = <choose><when test="q.mountain">'Y'</when><otherwise>'N'</otherwise></choose>
+         WHERE J.LEGAL_DONG_CD IN (<include refid="legalDongCodes"/>)
+           AND J.MOUNTAIN_YN = <choose><when test="q.mountain">'Y'</when><otherwise>'N'</otherwise></choose>
         <if test="q.mainNo != null">
-           AND ${alias}.JIBUN_MAIN_NO = #{q.mainNo}
+           AND J.JIBUN_MAIN_NO = #{q.mainNo}
         </if>
         <if test="q.subNo != null">
-           AND ${alias}.JIBUN_SUB_NO = #{q.subNo}
+           AND J.JIBUN_SUB_NO = #{q.subNo}
         </if>
     </sql>
 
@@ -59,16 +61,20 @@
         <if test="q.subNo != null">
            AND Z.BULD_SUB_NO = #{q.subNo}
         </if>
-        <include refid="regionCondition"><property name="alias" value="Z"/></include>
+        <foreach collection="q.regions" item="region">
+           AND (Z.SIDO_NM LIKE CONCAT(#{region}, '%')
+                OR Z.SIGUNGU_NM LIKE CONCAT('%', #{region}, '%')
+                OR Z.LEGAL_EMD_NM = #{region})
+        </foreach>
          UNION
         </if>
-        SELECT Z.ROAD_ADDR_MGT_NO
-          FROM TB_ZIPCODE Z
-        <include refid="jibunCondition"><property name="alias" value="Z"/></include>
+        SELECT J.ROAD_ADDR_MGT_NO
+          FROM TB_ZIPCODE J
+        <include refid="jibunCondition"/>
          UNION
         SELECT J.ROAD_ADDR_MGT_NO
           FROM TB_ZIPCODE_JIBUN J
-        <include refid="jibunCondition"><property name="alias" value="J"/></include>
+        <include refid="jibunCondition"/>
     </sql>
 
     <select id="selectAddresses" resultType="ZipcodeVo">
@@ -82,7 +88,13 @@
           FROM (<include refid="matchedIds"/>) M
          INNER JOIN TB_ZIPCODE Z
             ON Z.ROAD_ADDR_MGT_NO = M.ROAD_ADDR_MGT_NO
-         ORDER BY Z.SIDO_NM, Z.SIGUNGU_NM, Z.ROAD_NM, Z.UNDERGROUND_CD, Z.BULD_MAIN_NO, Z.BULD_SUB_NO, Z.ROAD_ADDR_MGT_NO
+         ORDER BY Z.SIDO_NM
+                , Z.SIGUNGU_NM
+                , Z.ROAD_NM
+                , Z.UNDERGROUND_CD
+                , Z.BULD_MAIN_NO
+                , Z.BULD_SUB_NO
+                , Z.ROAD_ADDR_MGT_NO
          LIMIT #{size} OFFSET #{offset}
     </select>
 
