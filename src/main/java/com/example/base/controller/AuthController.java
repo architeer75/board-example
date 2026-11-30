@@ -48,6 +48,7 @@ import lombok.extern.slf4j.Slf4j;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * </pre>
  */
 @Slf4j
@@ -63,7 +64,7 @@ public class AuthController {
 	/**
 	 * 로그인 ID 와 비밀번호를 검증하고 로그인 세션을 만든다.
 	 * 로그인 상태 유지(rememberMe)를 고르면 자동 로그인 쿠키를 발급하고, 아니면 이 브라우저의 이전 자동 로그인 토큰을 지운다.
-	 * @param login 로그인 요청 (로그인 ID, 비밀번호, 로그인 상태 유지)
+	 * @param loginVo 로그인 요청 (로그인 ID, 비밀번호, 로그인 상태 유지)
 	 * @param request 요청 (접속 IP, 기존 세션·쿠키)
 	 * @param response 응답 (자동 로그인 쿠키를 쓴다)
 	 * @return 로그인 사용자 세션 정보
@@ -71,16 +72,16 @@ public class AuthController {
 	@PostMapping("/login")
 	@Operation(summary = "00-01. 로그인", description = "로그인 ID 와 비밀번호를 검증하고 로그인 세션(JSESSIONID 쿠키)을 만든다. "
 		+ "rememberMe 가 true 면 자동 로그인 쿠키(BOARD_REMEMBER_ME)도 발급한다. 샘플이므로 모든 사용자의 비밀번호는 1 이다.")
-	public ApiResponse<UserSessionVo> login(@RequestBody @Valid LoginVo login, HttpServletRequest request,
+	public ApiResponse<UserSessionVo> login(@RequestBody @Valid LoginVo loginVo, HttpServletRequest request,
 		HttpServletResponse response) {
-		UserSessionVo userSession = authService.login(login, request.getRemoteAddr());
+		UserSessionVo userSession = authService.login(loginVo, request.getRemoteAddr());
 
 		// 이 브라우저의 이전 자동 로그인 토큰은 버리고, 로그인 상태 유지를 골랐으면 새로 발급한다. (Set-Cookie 는 한 번만)
 		String oldCookieValue = RememberMeCookies.read(request);
 		if (oldCookieValue != null) {
 			loginTokenService.revoke(oldCookieValue);
 		}
-		if (login.isRememberMe() && loginTokenService.isEnabled()) {
+		if (loginVo.isRememberMe() && loginTokenService.isEnabled()) {
 			String cookieValue = loginTokenService.issue(userSession.getUserId(), request.getRemoteAddr(),
 				request.getHeader(HttpHeaders.USER_AGENT));
 			RememberMeCookies.write(request, response, cookieValue, loginTokenService.validity());
@@ -93,7 +94,7 @@ public class AuthController {
 	/**
 	 * 관리자 로그인(어드민)을 처리한다. 관리자가 아니면 세션을 만들지 않고 403 ADMIN_ONLY 로 응답한다.
 	 * 자동 로그인 쿠키는 발급하지 않으며, 쿠키가 다른 사용자 것일 때만 지운다.
-	 * @param login 로그인 요청 (로그인 ID, 비밀번호. 로그인 상태 유지는 무시한다)
+	 * @param loginVo 로그인 요청 (로그인 ID, 비밀번호. 로그인 상태 유지는 무시한다)
 	 * @param request 요청 (접속 IP, 기존 세션·쿠키)
 	 * @param response 응답 (다른 사용자의 자동 로그인 쿠키를 지운다)
 	 * @return 관리자 세션 정보
@@ -102,9 +103,9 @@ public class AuthController {
 	@Operation(summary = "00-04. 관리자 로그인 (어드민)",
 		description = "00-01 과 같이 검증한 뒤 관리자(USER_ROLE = ADMIN)만 로그인 세션을 만든다. "
 			+ "관리자가 아니면 세션을 만들지 않고 403 ADMIN_ONLY 로 응답한다.")
-	public ApiResponse<UserSessionVo> adminLogin(@RequestBody @Valid LoginVo login, HttpServletRequest request,
+	public ApiResponse<UserSessionVo> adminLogin(@RequestBody @Valid LoginVo loginVo, HttpServletRequest request,
 		HttpServletResponse response) {
-		UserSessionVo userSession = authService.adminLogin(login, request.getRemoteAddr());
+		UserSessionVo userSession = authService.adminLogin(loginVo, request.getRemoteAddr());
 
 		String cookieValue = RememberMeCookies.read(request);
 		if (cookieValue != null && loginTokenService.revokeUnlessOwner(cookieValue, userSession.getUserId())) {
@@ -141,12 +142,13 @@ public class AuthController {
 
 	/**
 	 * 현재 로그인 세션의 사용자 정보를 조회한다. 세션이 없으면 Spring Security 가 401 로 응답한다.
-	 * @param userSession 로그인 사용자 (인증 주체)
+	 * @param userSessionVo 로그인 사용자 (인증 주체)
 	 * @return 로그인 사용자 세션 정보
 	 */
 	@GetMapping("/me")
 	@Operation(summary = "00-03. 로그인 사용자 조회", description = "현재 로그인 세션의 사용자 정보(UserSessionVo)를 조회한다. 세션이 없으면 401 이다.")
-	public ApiResponse<UserSessionVo> me(@Parameter(hidden = true) @AuthenticationPrincipal UserSessionVo userSession) {
-		return ApiResponse.ok(userSession);
+	public ApiResponse<UserSessionVo> me(
+		@Parameter(hidden = true) @AuthenticationPrincipal UserSessionVo userSessionVo) {
+		return ApiResponse.ok(userSessionVo);
 	}
 }

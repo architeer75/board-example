@@ -40,6 +40,7 @@ import lombok.extern.slf4j.Slf4j;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * </pre>
  */
 @Slf4j
@@ -53,14 +54,14 @@ public class AuthServiceImpl implements AuthService {
 
 	@Override
 	@Transactional(noRollbackFor = BusinessException.class)
-	public UserSessionVo login(LoginVo login, String clientIp) {
-		return authenticate(login, clientIp, false);
+	public UserSessionVo login(LoginVo loginVo, String clientIp) {
+		return authenticate(loginVo, clientIp, false);
 	}
 
 	@Override
 	@Transactional(noRollbackFor = BusinessException.class)
-	public UserSessionVo adminLogin(LoginVo login, String clientIp) {
-		return authenticate(login, clientIp, true);
+	public UserSessionVo adminLogin(LoginVo loginVo, String clientIp) {
+		return authenticate(loginVo, clientIp, true);
 	}
 
 	/**
@@ -68,14 +69,14 @@ public class AuthServiceImpl implements AuthService {
 	 *
 	 * @param adminOnly true 면 관리자(USER_ROLE = ADMIN)만 로그인할 수 있다.
 	 */
-	private UserSessionVo authenticate(LoginVo login, String clientIp, boolean adminOnly) {
-		LoginUserVo user = authMapper.selectLoginUser(StringUtils.trim(login.getUserId()));
+	private UserSessionVo authenticate(LoginVo loginVo, String clientIp, boolean adminOnly) {
+		LoginUserVo user = authMapper.selectLoginUser(StringUtils.trim(loginVo.getUserId()));
 
 		if (user == null || user.getPassword() == null) {
-			log.info("로그인 실패 [{}] 없는 사용자 또는 비밀번호 미설정", login.getUserId());
+			log.info("로그인 실패 [{}] 없는 사용자 또는 비밀번호 미설정", loginVo.getUserId());
 			throw new BusinessException(ErrorCode.LOGIN_FAILED);
 		}
-		if (!passwordEncoder.matches(login.getPassword(), user.getPassword())) {
+		if (!passwordEncoder.matches(loginVo.getPassword(), user.getPassword())) {
 			int maxLoginFail = authProperties.maxLoginFail();
 			int failCnt = (user.getLoginFailCnt() == null ? 0 : user.getLoginFailCnt()) + 1;
 			authMapper.updateLoginFail(user.getUserId(), maxLoginFail);

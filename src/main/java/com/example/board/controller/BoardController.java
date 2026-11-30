@@ -67,6 +67,7 @@ import lombok.extern.slf4j.Slf4j;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * </pre>
  */
 @Slf4j
@@ -96,7 +97,7 @@ public class BoardController {
 
 	/**
 	 * 검색 조건·정렬·페이지로 게시글 목록을 조회한다. 붙박이글은 목록과 건수에서 빠진다.
-	 * @param searchVo 검색 조건 (검색 대상·검색어, 정렬, 페이지)
+	 * @param boardSearchVo 검색 조건 (검색 대상·검색어, 정렬, 페이지)
 	 * @return 게시글 목록 한 페이지
 	 */
 	@GetMapping("/posts")
@@ -107,14 +108,14 @@ public class BoardController {
 			+ "원글 바로 아래에 답글 행(parentPostId 있음, 등록 순)을 펼치고 원글 + 답글 행 수로 페이지를 자른다. "
 			+ "총 건수도 원글 + 답글이며 번호(rowNo)는 원글에만 있다. 원글과 답글이 페이지 경계에서 나뉠 수 있다. "
 			+ "검색은 원글이나 답글 중 하나라도 맞으면 그 원글을 찾는다.")
-	public ApiResponse<PagingVo<BoardPostVo>> getPosts(@Valid BoardSearchVo searchVo) {
-		return ApiResponse.ok(boardService.getPosts(searchVo));
+	public ApiResponse<PagingVo<BoardPostVo>> getPosts(@Valid BoardSearchVo boardSearchVo) {
+		return ApiResponse.ok(boardService.getPosts(boardSearchVo));
 	}
 
 	/**
 	 * [관리자 전용] 목록과 같은 검색 조건·정렬로 모든 게시글을 엑셀로 내려받는다. 붙박이글을 맨 위에 둔다.
 	 * 건수 검사와 조회를 먼저 끝내 오류는 JSON 으로 응답하고, 그다음 응답 본문에 엑셀을 쓴다.
-	 * @param searchVo 검색 조건 (page/size 는 무시한다)
+	 * @param boardSearchVo 검색 조건 (page/size 는 무시한다)
 	 * @param response 엑셀 파일을 내려보낼 응답
 	 * @throws IOException 응답에 쓰지 못한 경우
 	 */
@@ -124,9 +125,10 @@ public class BoardController {
 			+ "붙박이글을 맨 위에 두고 답글은 원글 바로 아래(번호 없음)에 둔다. 파일명은 게시글_엑셀_다운로드_yyyyMMdd.xlsx 이며 page/size 는 무시한다. "
 			+ "전체 건수가 board.excel.max-rows(기본 100,000)를 넘으면 400 EXCEL_ROW_LIMIT_EXCEEDED, "
 			+ "관리자가 아니면 403 ADMIN_ONLY 를 반환한다.")
-	public void downloadPostsExcel(@Valid BoardSearchVo searchVo, HttpServletResponse response) throws IOException {
+	public void downloadPostsExcel(@Valid BoardSearchVo boardSearchVo, HttpServletResponse response)
+		throws IOException {
 		// 건수 검사와 조회를 먼저 끝내야 오류를 JSON 으로 응답할 수 있다. (응답 본문을 쓰기 시작하면 바꿀 수 없다)
-		List<BoardPostVo> rows = boardService.getPostsForExcel(searchVo);
+		List<BoardPostVo> rows = boardService.getPostsForExcel(boardSearchVo);
 		ExcelUtils.download(response, ExcelUtils.fileName(POST_EXCEL_NAME), BoardPostVo.class, rows);
 	}
 
@@ -210,7 +212,7 @@ public class BoardController {
 
 	/**
 	 * 게시글을 등록한다. (JSON, 첨부 파일 없음) parentPostId 를 주면 그 원글의 답글로 등록한다.
-	 * @param post 등록할 게시글 (제목, 내용, 붙박이글 여부, 답글이면 원글 ID)
+	 * @param boardPostVo 등록할 게시글 (제목, 내용, 붙박이글 여부, 답글이면 원글 ID)
 	 * @return 등록한 게시글
 	 */
 	@PostMapping(value = "/posts", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -222,13 +224,13 @@ public class BoardController {
 		+ "원글이 붙박이글이면 400 REPLY_TO_PINNED_NOT_ALLOWED, "
 		+ "답글을 붙박이글로 하면 400 REPLY_PINNED_NOT_ALLOWED. secret=true 면 비밀글로 등록하며 "
 		+ "secretPassword(숫자 네 자리)가 없으면 400 SECRET_PASSWORD_REQUIRED, 형식이 틀리면 400 INVALID_INPUT")
-	public ApiResponse<BoardPostVo> createPost(@RequestBody @Valid BoardPostVo post) {
-		return ApiResponse.ok(boardService.createPost(post, null));
+	public ApiResponse<BoardPostVo> createPost(@RequestBody @Valid BoardPostVo boardPostVo) {
+		return ApiResponse.ok(boardService.createPost(boardPostVo, null));
 	}
 
 	/**
 	 * 게시글을 첨부 파일과 함께 등록한다. (multipart/form-data)
-	 * @param post 등록할 게시글 (폼 필드 title, content, pinned, parentPostId)
+	 * @param boardPostVo 등록할 게시글 (폼 필드 title, content, pinned, parentPostId)
 	 * @param files 첨부 파일 목록 (없으면 null)
 	 * @return 등록한 게시글 (첨부 파일 목록 포함)
 	 */
@@ -239,15 +241,15 @@ public class BoardController {
 			+ "함께 등록한다. 붙박이글·답글 규칙은 01-03 과 같다. "
 			+ "파일 1개당 최대 크기는 board.file.max-size(기본 10MB)이며 초과 시 413 오류를 반환한다.")
 	public ApiResponse<BoardPostVo> createPostWithFiles(
-		@ModelAttribute("post") @Valid BoardPostVo post,
+		@ModelAttribute("post") @Valid BoardPostVo boardPostVo,
 		@RequestPart(value = "files", required = false) List<MultipartFile> files) {
-		return ApiResponse.ok(boardService.createPost(post, files));
+		return ApiResponse.ok(boardService.createPost(boardPostVo, files));
 	}
 
 	/**
 	 * 게시글의 제목·내용·붙박이글 여부를 수정한다. 첨부 파일은 바꾸지 않는다.
 	 * @param postId 게시글 ID
-	 * @param post 수정할 값 (pinned 를 생략하면 붙박이글 여부는 그대로)
+	 * @param boardPostVo 수정할 값 (pinned 를 생략하면 붙박이글 여부는 그대로)
 	 * @return 수정한 게시글
 	 */
 	@PutMapping("/posts/{postId}")
@@ -258,8 +260,8 @@ public class BoardController {
 		+ "secret 을 생략하면 비밀글 여부 그대로, false 면 일반 글로, true 면 비밀글로 하며 secretPassword 를 비우면 "
 		+ "기존 비밀번호를 유지한다. (일반 글을 비밀글로 바꿀 때는 400 SECRET_PASSWORD_REQUIRED)")
 	public ApiResponse<BoardPostVo> updatePost(
-		@PathVariable Long postId, @RequestBody @Valid BoardPostVo post) {
-		return ApiResponse.ok(boardService.updatePost(postId, post));
+		@PathVariable Long postId, @RequestBody @Valid BoardPostVo boardPostVo) {
+		return ApiResponse.ok(boardService.updatePost(postId, boardPostVo));
 	}
 
 	/**
@@ -279,7 +281,7 @@ public class BoardController {
 
 	/**
 	 * [관리자 전용] 여러 게시글을 한 번에 논리 삭제한다. (댓글 유무와 관계없음, 최대 1,000건)
-	 * @param request 삭제할 게시글 ID 목록
+	 * @param boardPostDeleteVo 삭제할 게시글 ID 목록
 	 * @return 삭제 결과 (요청한 건수, 실제로 삭제한 건수)
 	 */
 	@PostMapping(value = "/posts/delete", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -288,14 +290,14 @@ public class BoardController {
 			+ "원글의 답글도 함께 삭제한다. "
 			+ "이미 삭제된 글·없는 글은 건너뛰며 응답에 요청 건수(requested)와 실제 삭제 건수(deleted)를 담는다. "
 			+ "관리자가 아니면 403 ADMIN_ONLY, postIds 가 비어 있으면 400 INVALID_INPUT")
-	public ApiResponse<BoardPostDeleteResultVo> deletePosts(@RequestBody @Valid BoardPostDeleteVo request) {
-		return ApiResponse.ok(boardService.deletePosts(request.getPostIds()));
+	public ApiResponse<BoardPostDeleteResultVo> deletePosts(@RequestBody @Valid BoardPostDeleteVo boardPostDeleteVo) {
+		return ApiResponse.ok(boardService.deletePosts(boardPostDeleteVo.getPostIds()));
 	}
 
 	/**
 	 * 비밀글 비밀번호를 확인하고, 맞으면 이 로그인 세션 동안 그 글(상세·댓글·첨부 파일)을 볼 수 있게 한다.
 	 * @param postId 게시글 ID
-	 * @param request 비밀번호 (숫자 네 자리)
+	 * @param boardSecretVerifyVo 비밀번호 (숫자 네 자리)
 	 * @param httpRequest 요청 (세션에 열어 둔 글을 기록한다)
 	 * @return 성공 응답 (본문 데이터 없음, 이어서 01-02 로 상세를 조회한다)
 	 */
@@ -305,8 +307,8 @@ public class BoardController {
 			+ "그 글의 상세·댓글·첨부 파일을 볼 수 있다. 틀리면 403 SECRET_PASSWORD_MISMATCH, 형식 오류 400 INVALID_INPUT, "
 			+ "없는 글 404 POST_NOT_FOUND. 비밀글이 아니거나 비밀번호 없이 볼 수 있는 사용자면 그대로 200")
 	public ApiResponse<Void> verifySecretPassword(@PathVariable Long postId,
-		@RequestBody @Valid BoardSecretVerifyVo request, HttpServletRequest httpRequest) {
-		boardService.verifySecretPassword(postId, request.getPassword());
+		@RequestBody @Valid BoardSecretVerifyVo boardSecretVerifyVo, HttpServletRequest httpRequest) {
+		boardService.verifySecretPassword(postId, boardSecretVerifyVo.getPassword());
 		SessionUtils.unlockSecretPost(httpRequest, postId);
 		return ApiResponse.ok();
 	}
@@ -348,30 +350,30 @@ public class BoardController {
 	 * 댓글을 등록한다. parentId 를 지정하면 대댓글이며 최대 6단계까지다.
 	 * 댓글은 JSON 으로만 받는다. (파일 첨부 불가, multipart 요청은 415)
 	 * @param postId 게시글 ID
-	 * @param comment 등록할 댓글 (내용, 부모 댓글 ID)
+	 * @param boardCommentVo 등록할 댓글 (내용, 부모 댓글 ID)
 	 * @return 등록한 댓글
 	 */
 	@PostMapping(value = "/posts/{postId}/comments", consumes = MediaType.APPLICATION_JSON_VALUE)
 	@ResponseStatus(HttpStatus.CREATED)
 	@Operation(summary = "02-02. 댓글 등록", description = "댓글을 등록한다. parentId를 지정하면 대댓글이며 최대 6단계까지 가능하다. 파일은 첨부할 수 없다.")
 	public ApiResponse<BoardCommentVo> createComment(
-		@PathVariable Long postId, @RequestBody @Valid BoardCommentVo comment) {
-		return ApiResponse.ok(boardService.createComment(postId, comment));
+		@PathVariable Long postId, @RequestBody @Valid BoardCommentVo boardCommentVo) {
+		return ApiResponse.ok(boardService.createComment(postId, boardCommentVo));
 	}
 
 	/**
 	 * 댓글 내용을 수정한다. 작성자 본인 또는 관리자만 수정할 수 있다.
 	 * @param postId 게시글 ID
 	 * @param commentId 댓글 ID
-	 * @param comment 수정할 내용
+	 * @param boardCommentVo 수정할 내용
 	 * @return 수정한 댓글
 	 */
 	@PutMapping("/posts/{postId}/comments/{commentId}")
 	@Operation(summary = "02-03. 댓글 수정", description = "댓글 내용을 수정한다.")
 	public ApiResponse<BoardCommentVo> updateComment(
 		@PathVariable Long postId, @PathVariable Long commentId,
-		@RequestBody @Valid BoardCommentVo comment) {
-		return ApiResponse.ok(boardService.updateComment(postId, commentId, comment));
+		@RequestBody @Valid BoardCommentVo boardCommentVo) {
+		return ApiResponse.ok(boardService.updateComment(postId, commentId, boardCommentVo));
 	}
 
 	/**

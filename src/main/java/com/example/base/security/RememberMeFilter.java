@@ -38,6 +38,7 @@ import lombok.extern.slf4j.Slf4j;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * </pre>
  */
 @Slf4j
@@ -69,7 +70,7 @@ public class RememberMeFilter extends OncePerRequestFilter {
 				Optional<AutoLogin> autoLogin = loginTokenService.autoLogin(cookieValue, request.getRemoteAddr(),
 					request.getHeader(HttpHeaders.USER_AGENT));
 				if (autoLogin.isPresent()) {
-					SessionUtils.startSession(request, autoLogin.get().userSession());
+					SessionUtils.startSession(request, autoLogin.get().userSessionVo());
 					if (autoLogin.get().cookieValue() != null) {
 						RememberMeCookies.write(request, response, autoLogin.get().cookieValue(),
 							loginTokenService.validity());

@@ -30,6 +30,7 @@ import lombok.RequiredArgsConstructor;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * </pre>
  */
 @RestController
@@ -42,7 +43,7 @@ public class ZipcodeController {
 
 	/**
 	 * 도로명주소를 검색한다. 도로명 + 건물번호 또는 동·리 + 지번으로 찾고, 앞에 시도·시군구를 붙여 좁힐 수 있다.
-	 * @param searchVo 검색어와 페이지
+	 * @param zipcodeSearchVo 검색어와 페이지
 	 * @return 주소 목록 한 페이지
 	 */
 	@GetMapping("/addresses")
@@ -50,7 +51,7 @@ public class ZipcodeController {
 		description = "도로명 + 건물번호(예: 세종대로 209) 또는 동·리 + 지번(예: 세종로 77-6, 청운동 산 1-1)으로 찾는다. "
 			+ "앞에 시도·시군구를 붙여 좁힐 수 있다(예: 종로구 세종대로 209). 번호를 빼면 그 도로·동의 모든 건물이다. "
 			+ "시도·시군구·도로명·건물번호 순으로 정렬한다. 형식이 틀리면 400 ADDRESS_KEYWORD_INVALID")
-	public ApiResponse<PagingVo<ZipcodeVo>> searchAddresses(@Valid ZipcodeSearchVo searchVo) {
-		return ApiResponse.ok(zipcodeService.searchAddresses(searchVo));
+	public ApiResponse<PagingVo<ZipcodeVo>> searchAddresses(@Valid ZipcodeSearchVo zipcodeSearchVo) {
+		return ApiResponse.ok(zipcodeService.searchAddresses(zipcodeSearchVo));
 	}
 }

@@ -33,6 +33,7 @@ import jakarta.servlet.http.HttpSession;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * </pre>
  */
 public final class SessionUtils {
@@ -97,17 +98,17 @@ public final class SessionUtils {
 	/**
 	 * 로그인 세션을 시작한다. 기존 세션을 버리고 새 세션(새 세션 ID)에 로그인 사용자를 보관한다. (세션 고정 공격 방지)
 	 * @param request 요청
-	 * @param userSession 보관할 로그인 사용자
+	 * @param userSessionVo 보관할 로그인 사용자
 	 * @return 보관한 로그인 사용자
 	 */
-	public static UserSessionVo startSession(HttpServletRequest request, UserSessionVo userSession) {
+	public static UserSessionVo startSession(HttpServletRequest request, UserSessionVo userSessionVo) {
 		HttpSession oldSession = request.getSession(false);
 		if (oldSession != null) {
 			oldSession.invalidate();
 		}
 		HttpSession session = request.getSession(true);
-		session.setAttribute(UserSessionVo.SESSION_KEY, userSession);
-		return userSession;
+		session.setAttribute(UserSessionVo.SESSION_KEY, userSessionVo);
+		return userSessionVo;
 	}
 
 	/**

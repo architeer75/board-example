@@ -47,6 +47,7 @@ import lombok.extern.slf4j.Slf4j;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * </pre>
  */
 @Slf4j
@@ -122,11 +123,11 @@ public class BoardFileStorage {
 
 	/**
 	 * 다운로드할 파일을 읽는다. 물리 파일이 없거나 업로드 루트를 벗어나면 404 FILE_NOT_FOUND
-	 * @param file 첨부 파일 정보
+	 * @param boardFileVo 첨부 파일 정보
 	 * @return 파일 리소스
 	 */
-	public Resource load(BoardFileVo file) {
-		Path path = resolve(file);
+	public Resource load(BoardFileVo boardFileVo) {
+		Path path = resolve(boardFileVo);
 		if (!Files.isRegularFile(path)) {
 			log.warn("첨부 파일이 저장소에 없습니다: {}", path);
 			throw new BusinessException(ErrorCode.FILE_NOT_FOUND);
@@ -172,16 +173,16 @@ public class BoardFileStorage {
 		});
 	}
 
-	private void deleteQuietly(BoardFileVo file) {
+	private void deleteQuietly(BoardFileVo boardFileVo) {
 		try {
-			Files.deleteIfExists(resolve(file));
+			Files.deleteIfExists(resolve(boardFileVo));
 		} catch (IOException | BusinessException e) {
-			log.warn("첨부 파일 삭제 실패: {}/{}", file.getFilePath(), file.getStoredFileName(), e);
+			log.warn("첨부 파일 삭제 실패: {}/{}", boardFileVo.getFilePath(), boardFileVo.getStoredFileName(), e);
 		}
 	}
 
-	private Path resolve(BoardFileVo file) {
-		Path path = uploadRoot.resolve(file.getFilePath()).resolve(file.getStoredFileName()).normalize();
+	private Path resolve(BoardFileVo boardFileVo) {
+		Path path = uploadRoot.resolve(boardFileVo.getFilePath()).resolve(boardFileVo.getStoredFileName()).normalize();
 		if (!path.startsWith(uploadRoot)) {
 			throw new BusinessException(ErrorCode.FILE_NOT_FOUND);
 		}

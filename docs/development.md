@@ -61,6 +61,12 @@ Maven 으로도 같은 결과물을 만들 수 있다 (`pom.xml`, Maven Wrapper 
 [네이버 캠퍼스 핵데이 Java 코딩 컨벤션](https://github.com/naver/hackday-conventions-java) 을 따른다.
 주요 규칙은 탭 들여쓰기(4칸), 한 줄 최대 120자, LF 줄바꿈, 파일 끝 개행, `*` import 금지, import 그룹 순서(static → java → javax → org → net → com → 기타 → com.nhncorp → com.navercorp → com.naver)다.
 
+- 프로젝트 추가 규칙 : 타입이 `XxxVo` 인 파라미터(메서드·생성자·람다·레코드 컴포넌트)는 타입 이름의 첫 글자만 소문자로 바꾼 `xxxVo` 로 쓴다.
+  (예: `LoginVo loginVo`, `BoardSearchVo boardSearchVo`, `PagingVo<BoardPostVo> pagingVo`)
+  `HttpServletRequest request`, `MultipartFile file` 처럼 누구나 아는 공통 클래스는 대상이 아니다.
+  매퍼 XML 은 단일 파라미터의 속성 이름(`#{keyword}`)으로 값을 읽으므로 파라미터 이름을 바꿔도 SQL 은 그대로다.
+  Checkstyle `[vo-parameter-name]` 이 검사한다. (`rule-config/naver-checkstyle-rules.xml`, 타입과 이름을 한 줄에 써야 검사된다)
+
 - 규칙 파일: `rule-config/`
   - `naver-checkstyle-rules.xml`, `naver-checkstyle-suppressions.xml` : Checkstyle 규칙 (테스트 소스는 한글 메서드명 허용)
   - `naver-eclipse-formatter.xml` : Spotless 자동 포맷팅용 (IntelliJ 포맷터 결과와 맞추려고 4개 항목 조정, `board:` 주석 참고)

@@ -21,6 +21,7 @@ import com.example.base.domain.LoginTokenVo;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * </pre>
  */
 @Mapper
@@ -28,10 +29,10 @@ public interface LoginTokenMapper {
 
 	/**
 	 * 자동 로그인 토큰을 저장한다. (토큰은 해시만 저장한다)
-	 * @param token 저장할 토큰 (시리즈, 사용자 ID, 토큰 해시, 만료·사용 일시, 접속 정보)
+	 * @param loginTokenVo 저장할 토큰 (시리즈, 사용자 ID, 토큰 해시, 만료·사용 일시, 접속 정보)
 	 * @return 저장한 행 수
 	 */
-	int insertLoginToken(LoginTokenVo token);
+	int insertLoginToken(LoginTokenVo loginTokenVo);
 
 	/**
 	 * 시리즈로 토큰을 찾고 행을 잠근다. ({@code SELECT ... FOR UPDATE})
@@ -50,10 +51,10 @@ public interface LoginTokenMapper {
 
 	/**
 	 * 토큰을 새 값으로 바꾸고 만료 일시를 늘린다. 직전 토큰 해시는 PREV_TOKEN_HASH 로 옮긴다.
-	 * @param token 바꿀 값 (시리즈, 새 토큰 해시, 교체·만료·사용 일시, 접속 정보)
+	 * @param loginTokenVo 바꿀 값 (시리즈, 새 토큰 해시, 교체·만료·사용 일시, 접속 정보)
 	 * @return 바뀐 행 수
 	 */
-	int updateRotateLoginToken(LoginTokenVo token);
+	int updateRotateLoginToken(LoginTokenVo loginTokenVo);
 
 	/**
 	 * 시리즈의 토큰을 지운다. (로그아웃, 만료, 다른 사용자의 쿠키)

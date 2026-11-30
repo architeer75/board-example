@@ -29,6 +29,7 @@ import com.example.board.domain.BoardSearchVo;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * </pre>
  */
 public interface BoardService {
@@ -37,19 +38,19 @@ public interface BoardService {
 	 * 게시글 목록을 조회한다. (검색·정렬·페이지, 붙박이글·삭제된 글 제외) 붙박이글은 getPinnedPosts 로 따로 조회한다.
 	 * 원글 바로 아래에 답글 행을 펼치고 원글 + 답글 행 수로 페이지를 자른다. (총 건수도 원글 + 답글, 페이지 경계에서 나뉠 수 있다)
 	 * 검색은 원글이나 답글 중 하나라도 맞으면 그 원글과 답글 전체를 찾는다.
-	 * @param searchVo 검색 조건
+	 * @param boardSearchVo 검색 조건
 	 * @return 게시글 목록 한 페이지
 	 */
-	PagingVo<BoardPostVo> getPosts(BoardSearchVo searchVo);
+	PagingVo<BoardPostVo> getPosts(BoardSearchVo boardSearchVo);
 
 	/**
 	 * 엑셀 다운로드용 게시글 목록 : 화면 목록과 같이 붙박이글을 맨 위에 두고, 검색 조건·정렬에 맞는 글을 페이지 없이 모두 담는다.
 	 * 전체 건수가 board.excel.max-rows 를 넘으면 조회하지 않고 EXCEL_ROW_LIMIT_EXCEEDED 를 던진다.
 	 * 관리자(USER_ROLE = ADMIN)만 쓸 수 있다. 아니면 403 ADMIN_ONLY
-	 * @param searchVo 검색 조건 (페이지는 쓰지 않는다)
+	 * @param boardSearchVo 검색 조건 (페이지는 쓰지 않는다)
 	 * @return 붙박이글을 맨 위에 둔 게시글 목록 (전체)
 	 */
-	List<BoardPostVo> getPostsForExcel(BoardSearchVo searchVo);
+	List<BoardPostVo> getPostsForExcel(BoardSearchVo boardSearchVo);
 
 	/** 엑셀 업로드(양식 다운로드 포함)는 관리자(USER_ROLE = ADMIN)만 쓸 수 있다. 아니면 403 ADMIN_ONLY */
 	void checkExcelUploadPermission();
@@ -93,11 +94,11 @@ public interface BoardService {
 	 *     원글이 붙박이글이면 400 REPLY_TO_PINNED_NOT_ALLOWED
 	 *   - 답글을 붙박이글로 등록하면 400 REPLY_PINNED_NOT_ALLOWED
 	 *   - 붙박이글은 관리자만 등록할 수 있고(403 ADMIN_ONLY), 이미 최대 건수이면 409 PINNED_LIMIT_EXCEEDED
-	 * @param post 등록할 게시글
+	 * @param boardPostVo 등록할 게시글
 	 * @param files 첨부 파일 목록 (없으면 null 또는 빈 목록)
 	 * @return 등록한 게시글 (첨부 파일 목록 포함)
 	 */
-	BoardPostVo createPost(BoardPostVo post, List<MultipartFile> files);
+	BoardPostVo createPost(BoardPostVo boardPostVo, List<MultipartFile> files);
 
 	/**
 	 * 게시글의 제목·내용·붙박이글 여부를 수정한다. (첨부 파일은 그대로) 작성자 본인 또는 관리자만 수정할 수 있다.
@@ -105,10 +106,10 @@ public interface BoardService {
 	 * 답글이면 400 REPLY_PINNED_NOT_ALLOWED, 답글이 달린 글이면 409 PINNED_POST_HAS_REPLIES,
 	 * 이미 최대 건수이면 409 PINNED_LIMIT_EXCEEDED
 	 * @param postId 게시글 ID
-	 * @param post 수정할 값 (제목, 내용, 붙박이글 여부)
+	 * @param boardPostVo 수정할 값 (제목, 내용, 붙박이글 여부)
 	 * @return 수정한 게시글
 	 */
-	BoardPostVo updatePost(Long postId, BoardPostVo post);
+	BoardPostVo updatePost(Long postId, BoardPostVo boardPostVo);
 
 	/**
 	 * 게시글을 삭제한다. (논리 삭제 : DELETED_YN = 'Y', 댓글·첨부 파일은 그대로 남고 게시글과 함께 보이지 않는다)
@@ -144,10 +145,10 @@ public interface BoardService {
 
 	/**
 	 * 첨부 파일 내용을 저장소에서 읽는다.
-	 * @param file 첨부 파일 정보 (getFile 결과)
+	 * @param boardFileVo 첨부 파일 정보 (getFile 결과)
 	 * @return 파일 리소스
 	 */
-	Resource loadFile(BoardFileVo file);
+	Resource loadFile(BoardFileVo boardFileVo);
 
 	/**
 	 * 게시글의 댓글 목록을 트리 순서(부모 다음에 자식)로 조회한다.
@@ -159,19 +160,19 @@ public interface BoardService {
 	/**
 	 * 댓글을 등록한다. parentId 를 주면 대댓글이며 최대 6단계다. (넘으면 COMMENT_DEPTH_EXCEEDED)
 	 * @param postId 게시글 ID
-	 * @param comment 등록할 댓글 (내용, 부모 댓글 ID)
+	 * @param boardCommentVo 등록할 댓글 (내용, 부모 댓글 ID)
 	 * @return 등록한 댓글
 	 */
-	BoardCommentVo createComment(Long postId, BoardCommentVo comment);
+	BoardCommentVo createComment(Long postId, BoardCommentVo boardCommentVo);
 
 	/**
 	 * 댓글 내용을 수정한다. 작성자 본인 또는 관리자만 수정할 수 있다.
 	 * @param postId 게시글 ID
 	 * @param commentId 댓글 ID
-	 * @param comment 수정할 내용
+	 * @param boardCommentVo 수정할 내용
 	 * @return 수정한 댓글
 	 */
-	BoardCommentVo updateComment(Long postId, Long commentId, BoardCommentVo comment);
+	BoardCommentVo updateComment(Long postId, Long commentId, BoardCommentVo boardCommentVo);
 
 	/**
 	 * 댓글을 삭제한다. 작성자 본인 또는 관리자만 삭제할 수 있다.

@@ -31,6 +31,7 @@ import lombok.RequiredArgsConstructor;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * </pre>
  */
 @Service
@@ -40,14 +41,14 @@ public class ZipcodeServiceImpl implements ZipcodeService {
 	private final ZipcodeMapper zipcodeMapper;
 
 	@Override
-	public PagingVo<ZipcodeVo> searchAddresses(ZipcodeSearchVo searchVo) {
-		ZipcodeKeyword keyword = ZipcodeKeyword.parse(searchVo.getKeyword())
+	public PagingVo<ZipcodeVo> searchAddresses(ZipcodeSearchVo zipcodeSearchVo) {
+		ZipcodeKeyword keyword = ZipcodeKeyword.parse(zipcodeSearchVo.getKeyword())
 			.orElseThrow(() -> new BusinessException(ErrorCode.ADDRESS_KEYWORD_INVALID));
 
 		long totalCount = zipcodeMapper.selectAddressesCnt(keyword);
 		List<ZipcodeVo> content = totalCount == 0 ? List.of()
-			: zipcodeMapper.selectAddresses(keyword, searchVo.getOffset(), searchVo.getSize());
-		return new PagingVo<>(content, searchVo.getPage(), searchVo.getSize(), totalCount);
+			: zipcodeMapper.selectAddresses(keyword, zipcodeSearchVo.getOffset(), zipcodeSearchVo.getSize());
+		return new PagingVo<>(content, zipcodeSearchVo.getPage(), zipcodeSearchVo.getSize(), totalCount);
 	}
 
 	@Override

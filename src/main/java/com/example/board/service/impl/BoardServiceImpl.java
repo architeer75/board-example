@@ -54,6 +54,7 @@ import lombok.extern.slf4j.Slf4j;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * </pre>
  */
 @Slf4j
@@ -82,34 +83,34 @@ public class BoardServiceImpl implements BoardService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public PagingVo<BoardPostVo> getPosts(BoardSearchVo searchVo) {
-		searchVo.setKeyword(StringUtils.trimToNull(searchVo.getKeyword()));
-		setViewer(searchVo);
+	public PagingVo<BoardPostVo> getPosts(BoardSearchVo boardSearchVo) {
+		boardSearchVo.setKeyword(StringUtils.trimToNull(boardSearchVo.getKeyword()));
+		setViewer(boardSearchVo);
 		// 원글과 답글을 펼친 행으로 페이지를 자르므로 총 건수도 원글 + 답글이다. (페이지 경계에서 원글과 답글이 나뉠 수 있다)
-		List<BoardPostVo> posts = boardMapper.selectPosts(searchVo);
-		long totalCount = boardMapper.selectPostsCnt(searchVo) + boardMapper.selectReplyPostsCnt(searchVo);
-		return new PagingVo<>(posts, searchVo.getPage(), searchVo.getSize(), totalCount);
+		List<BoardPostVo> posts = boardMapper.selectPosts(boardSearchVo);
+		long totalCount = boardMapper.selectPostsCnt(boardSearchVo) + boardMapper.selectReplyPostsCnt(boardSearchVo);
+		return new PagingVo<>(posts, boardSearchVo.getPage(), boardSearchVo.getSize(), totalCount);
 	}
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<BoardPostVo> getPostsForExcel(BoardSearchVo searchVo) {
+	public List<BoardPostVo> getPostsForExcel(BoardSearchVo boardSearchVo) {
 		checkAdmin();
-		searchVo.setKeyword(StringUtils.trimToNull(searchVo.getKeyword()));
-		setViewer(searchVo);
+		boardSearchVo.setKeyword(StringUtils.trimToNull(boardSearchVo.getKeyword()));
+		setViewer(boardSearchVo);
 		List<BoardPostVo> pinned = boardMapper.selectPinnedPosts();
 		Map<Long, List<BoardPostVo>> pinnedReplies = groupByParent(selectReplyPosts(pinned));
 		long pinnedReplyCount = pinnedReplies.values().stream().mapToLong(List::size).sum();
 		long totalCount = pinned.size() + pinnedReplyCount
-			+ boardMapper.selectPostsCnt(searchVo) + boardMapper.selectReplyPostsCnt(searchVo);
+			+ boardMapper.selectPostsCnt(boardSearchVo) + boardMapper.selectReplyPostsCnt(boardSearchVo);
 		if (totalCount > excelProperties.maxRows()) {
 			throw new BusinessException(ErrorCode.EXCEL_ROW_LIMIT_EXCEEDED, excelProperties.maxRows(), totalCount);
 		}
 		// 목록 화면처럼 원글 바로 아래에 답글을 둔다. (답글은 번호가 없다)
-		Map<Long, List<BoardPostVo>> replies = groupByParent(boardMapper.selectReplyPostsForExcel(searchVo));
+		Map<Long, List<BoardPostVo>> replies = groupByParent(boardMapper.selectReplyPostsForExcel(boardSearchVo));
 		List<BoardPostVo> rows = new ArrayList<>((int)totalCount);
 		addWithReplies(rows, pinned, pinnedReplies);
-		addWithReplies(rows, boardMapper.selectPostsForExcel(searchVo), replies);
+		addWithReplies(rows, boardMapper.selectPostsForExcel(boardSearchVo), replies);
 		return rows;
 	}
 
@@ -225,54 +226,54 @@ public class BoardServiceImpl implements BoardService {
 	/**
 	 * 게시글과 첨부 파일을 등록한다.
 	 * 파일은 모두 크기를 검사한 뒤 저장하며, 이후 DB 오류로 롤백되면 저장한 파일도 지운다.
-	 * @param post 등록할 게시글
+	 * @param boardPostVo 등록할 게시글
 	 * @param files 첨부 파일 목록 (없으면 null 또는 빈 목록)
 	 * @return 등록한 게시글
 	 */
 	@Override
 	@Transactional
-	public BoardPostVo createPost(BoardPostVo post, List<MultipartFile> files) {
+	public BoardPostVo createPost(BoardPostVo boardPostVo, List<MultipartFile> files) {
 		List<MultipartFile> uploads = files == null ? List.of()
 			: files.stream().filter(f -> f != null && StringUtils.isNotBlank(f.getOriginalFilename())).toList();
 		uploads.forEach(this::checkFileSize);
-		if (post.getParentPostId() != null) {
-			checkReplyParent(post);
+		if (boardPostVo.getParentPostId() != null) {
+			checkReplyParent(boardPostVo);
 		}
-		checkPinned(post, null, post.getParentPostId() != null);
-		prepareSecretPassword(post, false);
+		checkPinned(boardPostVo, null, boardPostVo.getParentPostId() != null);
+		prepareSecretPassword(boardPostVo, false);
 
-		boardMapper.insertPost(post);
+		boardMapper.insertPost(boardPostVo);
 
 		List<BoardFileVo> stored = new ArrayList<>();
 		fileStorage.deleteOnRollback(stored);
 		for (MultipartFile upload : uploads) {
 			BoardFileVo file = fileStorage.store(upload);
 			stored.add(file);
-			file.setPostId(post.getPostId());
+			file.setPostId(boardPostVo.getPostId());
 			boardMapper.insertFile(file);
 		}
-		return requirePostWithFiles(post.getPostId());
+		return requirePostWithFiles(boardPostVo.getPostId());
 	}
 
 	@Override
 	@Transactional
-	public BoardPostVo updatePost(Long postId, BoardPostVo post) {
+	public BoardPostVo updatePost(Long postId, BoardPostVo boardPostVo) {
 		checkOwner(requirePostWriter(postId));
-		if (Boolean.TRUE.equals(post.getPinned())) {
+		if (Boolean.TRUE.equals(boardPostVo.getPinned())) {
 			BoardPostVo ref = boardMapper.selectPostRef(postId);
-			checkPinned(post, postId, ref != null && ref.getParentPostId() != null);
+			checkPinned(boardPostVo, postId, ref != null && ref.getParentPostId() != null);
 		}
-		if (Boolean.TRUE.equals(post.getSecret()) && StringUtils.isBlank(post.getSecretPassword())) {
+		if (Boolean.TRUE.equals(boardPostVo.getSecret()) && StringUtils.isBlank(boardPostVo.getSecretPassword())) {
 			// 비밀번호를 비우면 기존 비밀번호를 쓰므로, 이미 비밀글이어야 한다.
 			BoardPostVo access = boardMapper.selectPostAccess(postId);
-			prepareSecretPassword(post, access != null && Boolean.TRUE.equals(access.getSecret()));
+			prepareSecretPassword(boardPostVo, access != null && Boolean.TRUE.equals(access.getSecret()));
 		} else {
-			prepareSecretPassword(post, false);
+			prepareSecretPassword(boardPostVo, false);
 		}
 		// 원글은 바꿀 수 없다. (수정 SQL 에 PARENT_POST_ID 가 없다)
-		post.setParentPostId(null);
-		post.setPostId(postId);
-		boardMapper.updatePost(post);
+		boardPostVo.setParentPostId(null);
+		boardPostVo.setPostId(postId);
+		boardMapper.updatePost(boardPostVo);
 		return requirePostWithFiles(postId);
 	}
 
@@ -351,8 +352,8 @@ public class BoardServiceImpl implements BoardService {
 	}
 
 	@Override
-	public Resource loadFile(BoardFileVo file) {
-		return fileStorage.load(file);
+	public Resource loadFile(BoardFileVo boardFileVo) {
+		return fileStorage.load(boardFileVo);
 	}
 
 	@Override
@@ -364,13 +365,13 @@ public class BoardServiceImpl implements BoardService {
 
 	@Override
 	@Transactional
-	public BoardCommentVo createComment(Long postId, BoardCommentVo comment) {
+	public BoardCommentVo createComment(Long postId, BoardCommentVo boardCommentVo) {
 		requireReadablePost(postId);
 
 		int depth = 1;
 		String parentPath = null;
-		if (comment.getParentId() != null) {
-			BoardCommentVo parent = boardMapper.selectComment(comment.getParentId());
+		if (boardCommentVo.getParentId() != null) {
+			BoardCommentVo parent = boardMapper.selectComment(boardCommentVo.getParentId());
 			if (parent == null) {
 				throw new BusinessException(ErrorCode.COMMENT_NOT_FOUND);
 			}
@@ -384,25 +385,25 @@ public class BoardServiceImpl implements BoardService {
 			parentPath = parent.getSortPath();
 		}
 
-		comment.setPostId(postId);
-		comment.setDepth(depth);
-		comment.setSortPath("0");
-		boardMapper.insertComment(comment);
+		boardCommentVo.setPostId(postId);
+		boardCommentVo.setDepth(depth);
+		boardCommentVo.setSortPath("0");
+		boardMapper.insertComment(boardCommentVo);
 
 		// 생성된 ID가 필요하므로 INSERT 이후에 트리 정렬 경로를 확정한다.
-		String ownPath = String.format(PATH_SEGMENT_FORMAT, comment.getCommentId());
+		String ownPath = String.format(PATH_SEGMENT_FORMAT, boardCommentVo.getCommentId());
 		String sortPath = parentPath == null ? ownPath : parentPath + PATH_DELIMITER + ownPath;
-		boardMapper.updateCommentSortPath(comment.getCommentId(), sortPath);
+		boardMapper.updateCommentSortPath(boardCommentVo.getCommentId(), sortPath);
 
-		return boardMapper.selectComment(comment.getCommentId());
+		return boardMapper.selectComment(boardCommentVo.getCommentId());
 	}
 
 	@Override
 	@Transactional
-	public BoardCommentVo updateComment(Long postId, Long commentId, BoardCommentVo comment) {
+	public BoardCommentVo updateComment(Long postId, Long commentId, BoardCommentVo boardCommentVo) {
 		checkOwner(requireComment(postId, commentId).getCreatedBy());
-		comment.setCommentId(commentId);
-		boardMapper.updateComment(comment);
+		boardCommentVo.setCommentId(commentId);
+		boardMapper.updateComment(boardCommentVo);
 		return boardMapper.selectComment(commentId);
 	}
 
@@ -456,8 +457,8 @@ public class BoardServiceImpl implements BoardService {
 	 * 답글은 한 단계뿐이다. 답글에 대한 의견은 그 답글의 댓글로 단다.
 	 * 붙박이글(공지)에는 관리자도 답글을 달 수 없다. (400 REPLY_TO_PINNED_NOT_ALLOWED)
 	 */
-	private void checkReplyParent(BoardPostVo post) {
-		BoardPostVo parent = boardMapper.selectPostRef(post.getParentPostId());
+	private void checkReplyParent(BoardPostVo boardPostVo) {
+		BoardPostVo parent = boardMapper.selectPostRef(boardPostVo.getParentPostId());
 		if (parent == null) {
 			throw new BusinessException(ErrorCode.POST_NOT_FOUND);
 		}
@@ -478,8 +479,8 @@ public class BoardServiceImpl implements BoardService {
 	 *      건수 조회가 붙박이글 범위를 잠그므로(FOR UPDATE) 동시에 등록해도 최대 건수를 넘지 않는다.
 	 *      수정(postId 지정)은 자기 자신을 빼고 센다. 이미 붙박이글인 글을 그대로 수정하는 것은 항상 가능하다.
 	 */
-	private void checkPinned(BoardPostVo post, Long postId, boolean reply) {
-		if (!Boolean.TRUE.equals(post.getPinned())) {
+	private void checkPinned(BoardPostVo boardPostVo, Long postId, boolean reply) {
+		if (!Boolean.TRUE.equals(boardPostVo.getPinned())) {
 			return;
 		}
 		if (reply) {
@@ -496,9 +497,9 @@ public class BoardServiceImpl implements BoardService {
 	}
 
 	/** 목록 검색 조건에 조회 사용자를 채운다. (비밀글 본문 검색 제한, 요청으로 받은 값은 덮어쓴다) */
-	private static void setViewer(BoardSearchVo searchVo) {
-		searchVo.setViewerId(SessionUtils.getUserId().orElse(null));
-		searchVo.setViewerAdmin(SessionUtils.isAdmin());
+	private static void setViewer(BoardSearchVo boardSearchVo) {
+		boardSearchVo.setViewerId(SessionUtils.getUserId().orElse(null));
+		boardSearchVo.setViewerAdmin(SessionUtils.isAdmin());
 	}
 
 	/**
@@ -508,19 +509,19 @@ public class BoardServiceImpl implements BoardService {
 	 *     비밀번호가 없으면 keepExisting(이미 비밀글인 글의 수정)일 때만 기존 비밀번호를 쓰고, 아니면 400 SECRET_PASSWORD_REQUIRED
 	 * 네 자리 숫자는 경우의 수가 1만 개뿐이라 평문·단순 해시로 두면 DB 가 유출될 때 바로 풀린다. 그래서 느린 해시(bcrypt)를 쓴다.
 	 */
-	private void prepareSecretPassword(BoardPostVo post, boolean keepExisting) {
-		if (!Boolean.TRUE.equals(post.getSecret())) {
-			post.setSecretPassword(null);
+	private void prepareSecretPassword(BoardPostVo boardPostVo, boolean keepExisting) {
+		if (!Boolean.TRUE.equals(boardPostVo.getSecret())) {
+			boardPostVo.setSecretPassword(null);
 			return;
 		}
-		if (StringUtils.isBlank(post.getSecretPassword())) {
+		if (StringUtils.isBlank(boardPostVo.getSecretPassword())) {
 			if (!keepExisting) {
 				throw new BusinessException(ErrorCode.SECRET_PASSWORD_REQUIRED);
 			}
-			post.setSecretPassword(null);
+			boardPostVo.setSecretPassword(null);
 			return;
 		}
-		post.setSecretPassword(passwordEncoder.encode(post.getSecretPassword()));
+		boardPostVo.setSecretPassword(passwordEncoder.encode(boardPostVo.getSecretPassword()));
 	}
 
 	/**
@@ -528,21 +529,21 @@ public class BoardServiceImpl implements BoardService {
 	 * 관리자, 작성자 본인, 답글이면 원글 작성자(질문한 사람이 비밀 답변을 본다), 이 세션에서 비밀번호를 맞힌 사용자가 본다.
 	 * 관리자 판단은 SessionUtils.isAdmin() 이므로 자동 로그인 세션의 관리자는 비밀번호를 넣어야 한다.
 	 */
-	private static boolean canReadWithoutPassword(BoardPostVo post) {
-		if (!Boolean.TRUE.equals(post.getSecret()) || SessionUtils.isAdmin()) {
+	private static boolean canReadWithoutPassword(BoardPostVo boardPostVo) {
+		if (!Boolean.TRUE.equals(boardPostVo.getSecret()) || SessionUtils.isAdmin()) {
 			return true;
 		}
 		String userId = SessionUtils.getUserId().orElse(null);
-		if (userId != null && (userId.equalsIgnoreCase(post.getCreatedBy())
-			|| userId.equalsIgnoreCase(post.getParentCreatedBy()))) {
+		if (userId != null && (userId.equalsIgnoreCase(boardPostVo.getCreatedBy())
+			|| userId.equalsIgnoreCase(boardPostVo.getParentCreatedBy()))) {
 			return true;
 		}
-		return SessionUtils.isSecretPostUnlocked(post.getPostId());
+		return SessionUtils.isSecretPostUnlocked(boardPostVo.getPostId());
 	}
 
 	/** 비밀글을 볼 수 없으면 403 SECRET_POST_LOCKED (화면은 비밀번호 입력 화면으로 간다) */
-	private static void checkReadable(BoardPostVo post) {
-		if (!canReadWithoutPassword(post)) {
+	private static void checkReadable(BoardPostVo boardPostVo) {
+		if (!canReadWithoutPassword(boardPostVo)) {
 			throw new BusinessException(ErrorCode.SECRET_POST_LOCKED);
 		}
 	}

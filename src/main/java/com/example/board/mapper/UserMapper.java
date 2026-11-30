@@ -23,6 +23,7 @@ import com.example.board.domain.UserVo;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * </pre>
  */
 @Mapper
@@ -51,10 +52,10 @@ public interface UserMapper {
 
 	/**
 	 * 회원을 등록한다. (USER / ACTIVE) 등록자(CREATED_BY)는 본인이다.
-	 * @param user 가입 정보 (비밀번호는 해시)
+	 * @param userSignupVo 가입 정보 (비밀번호는 해시)
 	 * @return 등록한 행 수
 	 */
-	int insertUser(UserSignupVo user);
+	int insertUser(UserSignupVo userSignupVo);
 
 	/**
 	 * 본인을 뺀 다른 사용자가 쓰는 이메일인지 확인한다.
@@ -73,10 +74,10 @@ public interface UserMapper {
 
 	/**
 	 * 개인정보(이메일, 주소, 비밀번호)를 수정한다.
-	 * @param myInfo 바꿀 정보 (비밀번호가 null 이면 바꾸지 않는다)
+	 * @param myInfoUpdateVo 바꿀 정보 (비밀번호가 null 이면 바꾸지 않는다)
 	 * @return 바뀐 행 수
 	 */
-	int updateMyInfo(MyInfoUpdateVo myInfo);
+	int updateMyInfo(MyInfoUpdateVo myInfoUpdateVo);
 
 	/**
 	 * 회원 정보를 조회한다. (비밀번호, 사진 BLOB 제외)

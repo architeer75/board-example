@@ -23,6 +23,7 @@ import com.example.board.domain.AdminVo;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * </pre>
  */
 @Mapper
@@ -30,17 +31,17 @@ public interface AdminMapper {
 
 	/**
 	 * [어드민] 검색 조건·정렬·페이지로 사용자 목록을 조회한다.
-	 * @param searchVo 검색 조건
+	 * @param adminSearchVo 검색 조건
 	 * @return 사용자 목록 (한 페이지)
 	 */
-	List<AdminVo> selectUsers(AdminSearchVo searchVo);
+	List<AdminVo> selectUsers(AdminSearchVo adminSearchVo);
 
 	/**
 	 * [어드민] 검색 조건에 맞는 사용자 수를 센다.
-	 * @param searchVo 검색 조건 (정렬·페이지는 쓰지 않는다)
+	 * @param adminSearchVo 검색 조건 (정렬·페이지는 쓰지 않는다)
 	 * @return 사용자 수
 	 */
-	long selectUsersCnt(AdminSearchVo searchVo);
+	long selectUsersCnt(AdminSearchVo adminSearchVo);
 
 	/**
 	 * [어드민] 사용자 상세 정보를 조회한다. 사용자 ID(= 로그인 ID)는 대소문자 구분 없이 찾는다.
@@ -51,10 +52,10 @@ public interface AdminMapper {
 
 	/**
 	 * [어드민] 사용자의 권한·상태를 바꾼다.
-	 * @param user 바꿀 값 (사용자 ID, 권한, 상태, 로그인 실패 횟수 초기화 여부)
+	 * @param adminUpdateVo 바꿀 값 (사용자 ID, 권한, 상태, 로그인 실패 횟수 초기화 여부)
 	 * @return 바뀐 행 수
 	 */
-	int updateUser(AdminUpdateVo user);
+	int updateUser(AdminUpdateVo adminUpdateVo);
 
 	/**
 	 * [어드민] 잠긴(LOCKED) 사용자만 정상(ACTIVE)으로 바꾸고 로그인 실패 횟수를 0 으로 돌린다.

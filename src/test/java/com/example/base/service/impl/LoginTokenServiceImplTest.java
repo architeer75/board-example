@@ -43,6 +43,7 @@ import com.example.base.service.LoginTokenService.AutoLogin;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * </pre>
  */
 @ExtendWith(MockitoExtension.class)
@@ -107,10 +108,10 @@ class LoginTokenServiceImplTest {
 		Optional<AutoLogin> result = loginTokenService.autoLogin(COOKIE, "127.0.0.1", "JUnit");
 
 		assertTrue(result.isPresent());
-		assertTrue(result.get().userSession().isAutoLogin());
+		assertTrue(result.get().userSessionVo().isAutoLogin());
 		// 관리자 계정이라도 자동 로그인 세션에서는 관리자 권한을 쓸 수 없다.
-		assertTrue(result.get().userSession().isAdminRole());
-		assertFalse(result.get().userSession().isAdmin());
+		assertTrue(result.get().userSessionVo().isAdminRole());
+		assertFalse(result.get().userSessionVo().isAdmin());
 		assertNotNull(result.get().cookieValue());
 		assertNotEquals(COOKIE, result.get().cookieValue());
 		verify(loginTokenMapper).updateRotateLoginToken(any());

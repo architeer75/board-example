@@ -22,6 +22,7 @@ import com.example.base.domain.UserSessionVo;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * </pre>
  */
 public interface LoginTokenService {
@@ -29,10 +30,10 @@ public interface LoginTokenService {
 	/**
 	 * 자동 로그인 결과
 	 *
-	 * @param userSession 새로 만들 로그인 세션 (autoLogin = true)
+	 * @param userSessionVo 새로 만들 로그인 세션 (autoLogin = true)
 	 * @param cookieValue 바뀐 쿠키 값. 직전 토큰으로 들어온 동시 요청이면 null (쿠키를 다시 내려 주지 않는다)
 	 */
-	record AutoLogin(UserSessionVo userSession, String cookieValue) {
+	record AutoLogin(UserSessionVo userSessionVo, String cookieValue) {
 	}
 
 	/**

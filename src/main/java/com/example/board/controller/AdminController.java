@@ -41,6 +41,7 @@ import lombok.extern.slf4j.Slf4j;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * </pre>
  */
 @Slf4j
@@ -54,15 +55,15 @@ public class AdminController {
 
 	/**
 	 * [어드민] 검색 조건·정렬·페이지로 사용자 목록을 조회한다.
-	 * @param searchVo 검색 조건 (아이디·이름·이메일 부분 일치, 권한·상태, 정렬, 페이지)
+	 * @param adminSearchVo 검색 조건 (아이디·이름·이메일 부분 일치, 권한·상태, 정렬, 페이지)
 	 * @return 사용자 목록 한 페이지
 	 */
 	@GetMapping("/users")
 	@Operation(summary = "04-01. 사용자 목록 조회",
 		description = "아이디(userId), 사용자 이름(userName), 이메일(email)은 각각 부분 일치, 권한(userRole), 상태(userStatus)는 "
 			+ "일치 조건이며 넣은 조건을 모두 만족하는 사용자를 찾는다. 정렬은 sort / order (기본 가입일 내림차순)")
-	public ApiResponse<PagingVo<AdminVo>> getUsers(@Valid AdminSearchVo searchVo) {
-		return ApiResponse.ok(adminService.getUsers(searchVo));
+	public ApiResponse<PagingVo<AdminVo>> getUsers(@Valid AdminSearchVo adminSearchVo) {
+		return ApiResponse.ok(adminService.getUsers(adminSearchVo));
 	}
 
 	/**
@@ -80,7 +81,7 @@ public class AdminController {
 	/**
 	 * [어드민] 사용자의 권한·상태를 바꾼다. 자기 자신은 400 ADMIN_SELF_CHANGE_NOT_ALLOWED
 	 * @param userId 사용자 ID
-	 * @param update 바꿀 권한·상태
+	 * @param adminUpdateVo 바꿀 권한·상태
 	 * @return 바뀐 사용자 정보
 	 */
 	@PutMapping("/users/{userId}")
@@ -88,8 +89,8 @@ public class AdminController {
 		description = "권한(USER|ADMIN)과 상태(ACTIVE|LOCKED|WITHDRAWN)를 바꾼다. 정상(ACTIVE)으로 바꾸면 로그인 실패 횟수를 0 으로 돌린다. "
 			+ "자기 자신은 400 ADMIN_SELF_CHANGE_NOT_ALLOWED. 바뀐 값은 대상 사용자가 다시 로그인할 때 반영된다.")
 	public ApiResponse<AdminVo> updateUser(@PathVariable String userId,
-		@RequestBody @Valid AdminUpdateVo update) {
-		return ApiResponse.ok(adminService.updateUser(userId, update));
+		@RequestBody @Valid AdminUpdateVo adminUpdateVo) {
+		return ApiResponse.ok(adminService.updateUser(userId, adminUpdateVo));
 	}
 
 	/**

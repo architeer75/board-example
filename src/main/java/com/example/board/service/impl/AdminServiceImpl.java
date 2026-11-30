@@ -41,6 +41,7 @@ import lombok.extern.slf4j.Slf4j;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * </pre>
  */
 @Slf4j
@@ -53,10 +54,10 @@ public class AdminServiceImpl implements AdminService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public PagingVo<AdminVo> getUsers(AdminSearchVo searchVo) {
-		List<AdminVo> users = adminMapper.selectUsers(searchVo);
-		long totalCount = adminMapper.selectUsersCnt(searchVo);
-		return new PagingVo<>(users, searchVo.getPage(), searchVo.getSize(), totalCount);
+	public PagingVo<AdminVo> getUsers(AdminSearchVo adminSearchVo) {
+		List<AdminVo> users = adminMapper.selectUsers(adminSearchVo);
+		long totalCount = adminMapper.selectUsersCnt(adminSearchVo);
+		return new PagingVo<>(users, adminSearchVo.getPage(), adminSearchVo.getSize(), totalCount);
 	}
 
 	@Override
@@ -67,16 +68,16 @@ public class AdminServiceImpl implements AdminService {
 
 	@Override
 	@Transactional
-	public AdminVo updateUser(String userId, AdminUpdateVo update) {
+	public AdminVo updateUser(String userId, AdminUpdateVo adminUpdateVo) {
 		AdminVo user = findUser(userId);
 		checkNotSelf(user.getUserId());
 
-		update.setUserId(user.getUserId());
-		update.setResetLoginFail(LoginUserVo.STATUS_ACTIVE.equals(update.getUserStatus())
+		adminUpdateVo.setUserId(user.getUserId());
+		adminUpdateVo.setResetLoginFail(LoginUserVo.STATUS_ACTIVE.equals(adminUpdateVo.getUserStatus())
 			&& !LoginUserVo.STATUS_ACTIVE.equals(user.getUserStatus()));
-		adminMapper.updateUser(update);
+		adminMapper.updateUser(adminUpdateVo);
 		log.info("[어드민] 사용자 변경 [{}] 권한 {} → {}, 상태 {} → {}", user.getUserId(),
-			user.getUserRole(), update.getUserRole(), user.getUserStatus(), update.getUserStatus());
+			user.getUserRole(), adminUpdateVo.getUserRole(), user.getUserStatus(), adminUpdateVo.getUserStatus());
 		return findUser(user.getUserId());
 	}
 

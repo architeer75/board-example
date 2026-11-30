@@ -61,6 +61,7 @@ import lombok.extern.slf4j.Slf4j;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * </pre>
  */
 @Slf4j
@@ -90,7 +91,7 @@ public class UserController {
 	/**
 	 * 회원 가입을 처리한다. 남아 있는 로그인 세션은 먼저 없애고 일반 사용자(USER, ACTIVE)로 등록한다.
 	 * 사진은 기본 사진(사람 실루엣)을 넣는다.
-	 * @param signup 가입 정보 (사용자 ID, 비밀번호, 사용자 이름, 이메일, 주소)
+	 * @param userSignupVo 가입 정보 (사용자 ID, 비밀번호, 사용자 이름, 이메일, 주소)
 	 * @param request 요청 (남아 있는 세션을 없앤다)
 	 * @return 가입한 회원 정보
 	 */
@@ -103,14 +104,14 @@ public class UserController {
 			+ "로그인 세션이 있으면 먼저 없앤다. 입력값 오류 400 INVALID_INPUT, "
 			+ "비밀번호 확인 불일치 400 PASSWORD_CONFIRM_MISMATCH, ADMIN 가입 시도 403 SIGNUP_ADMIN_NOT_ALLOWED, "
 			+ "없는 주소 400 ADDRESS_NOT_FOUND, 중복 409 USER_ID_DUPLICATED / USER_NAME_DUPLICATED / EMAIL_DUPLICATED")
-	public ApiResponse<UserVo> signup(@RequestBody @Valid UserSignupVo signup, HttpServletRequest request) {
+	public ApiResponse<UserVo> signup(@RequestBody @Valid UserSignupVo userSignupVo, HttpServletRequest request) {
 		clearSession(request);
-		return ApiResponse.ok(userService.signup(signup, null));
+		return ApiResponse.ok(userService.signup(userSignupVo, null));
 	}
 
 	/**
 	 * 사진과 함께 회원 가입을 처리한다. (multipart/form-data) 사진을 빼면 기본 사진을 넣는다.
-	 * @param signup 가입 정보 (폼 필드 userId, password, passwordConfirm, userName, email, roadAddrMgtNo, addressDetail)
+	 * @param userSignupVo 가입 정보 (폼 필드 userId, password, passwordConfirm, userName, email, roadAddrMgtNo, addressDetail)
 	 * @param photo 사진 파일 (PNG, JPG, 없으면 null)
 	 * @param request 요청 (남아 있는 세션을 없앤다)
 	 * @return 가입한 회원 정보
@@ -121,10 +122,10 @@ public class UserController {
 		description = "multipart/form-data 로 02-01 의 가입 항목(폼 필드)과 사진(photo 파트, 선택)을 함께 보낸다. "
 			+ "사진은 PNG·JPG 만 되고(400 PHOTO_INVALID_TYPE) board.user.photo.max-size(기본 10MB)를 넘으면 "
 			+ "413 PHOTO_SIZE_EXCEEDED. photo 파트를 빼면 기본 사진(사람 실루엣)을 넣는다. 그 밖의 오류는 02-01 과 같다.")
-	public ApiResponse<UserVo> signupWithPhoto(@ModelAttribute("signup") @Valid UserSignupVo signup,
+	public ApiResponse<UserVo> signupWithPhoto(@ModelAttribute("signup") @Valid UserSignupVo userSignupVo,
 		@RequestPart(value = "photo", required = false) MultipartFile photo, HttpServletRequest request) {
 		clearSession(request);
-		return ApiResponse.ok(userService.signup(signup, photo));
+		return ApiResponse.ok(userService.signup(userSignupVo, photo));
 	}
 
 	/** 가입 요청이 오면 남아 있는 로그인 세션을 없앤다. (가입 후에는 로그인 화면에서 다시 로그인한다) */
@@ -151,8 +152,8 @@ public class UserController {
 
 	/**
 	 * 로그인한 본인의 이메일·주소·비밀번호를 바꾼다. 바뀐 이메일은 로그인 세션에도 반영한다.
-	 * @param myInfo 바꿀 정보 (비밀번호를 비우면 바꾸지 않는다)
-	 * @param userSession 로그인 사용자
+	 * @param myInfoUpdateVo 바꿀 정보 (비밀번호를 비우면 바꾸지 않는다)
+	 * @param userSessionVo 로그인 사용자
 	 * @param request 요청 (세션에 바뀐 사용자 정보를 다시 넣는다)
 	 * @return 바뀐 회원 정보
 	 */
@@ -164,15 +165,15 @@ public class UserController {
 			+ "입력값 오류 400 INVALID_INPUT, 비밀번호 확인 불일치 400 PASSWORD_CONFIRM_MISMATCH, "
 			+ "현재 비밀번호 불일치 400 CURRENT_PASSWORD_MISMATCH, 없는 주소 400 ADDRESS_NOT_FOUND, "
 			+ "다른 사용자의 이메일 409 EMAIL_DUPLICATED")
-	public ApiResponse<UserVo> updateMyInfo(@RequestBody @Valid MyInfoUpdateVo myInfo,
-		@Parameter(hidden = true) @AuthenticationPrincipal UserSessionVo userSession, HttpServletRequest request) {
-		UserVo user = userService.updateMyInfo(userSession.getUserId(), myInfo);
+	public ApiResponse<UserVo> updateMyInfo(@RequestBody @Valid MyInfoUpdateVo myInfoUpdateVo,
+		@Parameter(hidden = true) @AuthenticationPrincipal UserSessionVo userSessionVo, HttpServletRequest request) {
+		UserVo user = userService.updateMyInfo(userSessionVo.getUserId(), myInfoUpdateVo);
 
 		// 로그인 세션의 이메일도 바꾼다. 같은 객체라도 세션에 다시 넣어야 세션 저장소(복제·외부 저장소)에 반영된다.
-		userSession.setEmail(user.getEmail());
+		userSessionVo.setEmail(user.getEmail());
 		HttpSession session = request.getSession(false);
 		if (session != null) {
-			session.setAttribute(UserSessionVo.SESSION_KEY, userSession);
+			session.setAttribute(UserSessionVo.SESSION_KEY, userSessionVo);
 		}
 		return ApiResponse.ok(user);
 	}
@@ -200,7 +201,7 @@ public class UserController {
 	/**
 	 * 로그인한 본인의 사진을 올린 파일로 바꾼다. (multipart/form-data, 파트 photo)
 	 * @param photo 사진 파일 (PNG, JPG)
-	 * @param userSession 로그인 사용자
+	 * @param userSessionVo 로그인 사용자
 	 * @return 바뀐 회원 정보 (사진 버전이 바뀐다)
 	 */
 	@PutMapping(value = "/me/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -209,20 +210,20 @@ public class UserController {
 			+ "400 PHOTO_INVALID_TYPE, board.user.photo.max-size(기본 10MB) 초과 413 PHOTO_SIZE_EXCEEDED, "
 			+ "photo 파트가 없으면 400 INVALID_INPUT")
 	public ApiResponse<UserVo> changeMyPhoto(@RequestPart("photo") MultipartFile photo,
-		@Parameter(hidden = true) @AuthenticationPrincipal UserSessionVo userSession) {
-		return ApiResponse.ok(userService.changePhoto(userSession.getUserId(), photo));
+		@Parameter(hidden = true) @AuthenticationPrincipal UserSessionVo userSessionVo) {
+		return ApiResponse.ok(userService.changePhoto(userSessionVo.getUserId(), photo));
 	}
 
 	/**
 	 * 로그인한 본인의 사진을 기본 사진(사람 실루엣)으로 되돌린다.
-	 * @param userSession 로그인 사용자
+	 * @param userSessionVo 로그인 사용자
 	 * @return 바뀐 회원 정보 (사진 버전이 바뀐다)
 	 */
 	@DeleteMapping("/me/photo")
 	@Operation(summary = "02-06. 내 사진을 기본 사진으로",
 		description = "사진을 기본 사진(사람 실루엣)으로 되돌린다. PHOTO 는 NOT NULL 이므로 지우지 않고 기본 사진을 넣는다.")
 	public ApiResponse<UserVo> resetMyPhoto(
-		@Parameter(hidden = true) @AuthenticationPrincipal UserSessionVo userSession) {
-		return ApiResponse.ok(userService.resetPhoto(userSession.getUserId()));
+		@Parameter(hidden = true) @AuthenticationPrincipal UserSessionVo userSessionVo) {
+		return ApiResponse.ok(userService.resetPhoto(userSessionVo.getUserId()));
 	}
 }

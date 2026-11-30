@@ -55,6 +55,7 @@ import lombok.extern.slf4j.Slf4j;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * </pre>
  */
 @Slf4j
@@ -73,36 +74,36 @@ public class UserServiceImpl implements UserService {
 
 	@Override
 	@Transactional
-	public UserVo signup(UserSignupVo signup, MultipartFile photo) {
-		if (!signup.getPassword().equals(signup.getPasswordConfirm())) {
+	public UserVo signup(UserSignupVo userSignupVo, MultipartFile photo) {
+		if (!userSignupVo.getPassword().equals(userSignupVo.getPasswordConfirm())) {
 			throw new BusinessException(ErrorCode.PASSWORD_CONFIRM_MISMATCH);
 		}
-		if (UserSessionVo.ROLE_ADMIN.equals(signup.getUserRole())) {
+		if (UserSessionVo.ROLE_ADMIN.equals(userSignupVo.getUserRole())) {
 			throw new BusinessException(ErrorCode.SIGNUP_ADMIN_NOT_ALLOWED);
 		}
-		if (userMapper.existsUserId(signup.getUserId())) {
+		if (userMapper.existsUserId(userSignupVo.getUserId())) {
 			throw new BusinessException(ErrorCode.USER_ID_DUPLICATED);
 		}
-		if (userMapper.existsUserName(signup.getUserName())) {
+		if (userMapper.existsUserName(userSignupVo.getUserName())) {
 			throw new BusinessException(ErrorCode.USER_NAME_DUPLICATED);
 		}
-		if (userMapper.existsEmail(signup.getEmail())) {
+		if (userMapper.existsEmail(userSignupVo.getEmail())) {
 			throw new BusinessException(ErrorCode.EMAIL_DUPLICATED);
 		}
-		ZipcodeVo address = zipcodeService.getAddress(signup.getRoadAddrMgtNo());
-		signup.setZipcode(address.getZipcode());
-		signup.setAddress(address.getRoadAddr());
-		signup.setPhoto(photo == null ? userPhotoSupport.defaultPhoto() : userPhotoSupport.read(photo));
+		ZipcodeVo address = zipcodeService.getAddress(userSignupVo.getRoadAddrMgtNo());
+		userSignupVo.setZipcode(address.getZipcode());
+		userSignupVo.setAddress(address.getRoadAddr());
+		userSignupVo.setPhoto(photo == null ? userPhotoSupport.defaultPhoto() : userPhotoSupport.read(photo));
 
-		signup.setPassword(passwordEncoder.encode(signup.getPassword()));
+		userSignupVo.setPassword(passwordEncoder.encode(userSignupVo.getPassword()));
 		try {
-			userMapper.insertUser(signup);
+			userMapper.insertUser(userSignupVo);
 		} catch (DuplicateKeyException ex) {
 			throw toDuplicateException(ex);
 		}
-		log.info("회원 가입 [{}] 사진 {}", signup.getUserId(), photo == null ? "기본" : photo.getOriginalFilename());
+		log.info("회원 가입 [{}] 사진 {}", userSignupVo.getUserId(), photo == null ? "기본" : photo.getOriginalFilename());
 
-		return userMapper.selectUser(signup.getUserId());
+		return userMapper.selectUser(userSignupVo.getUserId());
 	}
 
 	@Override
@@ -123,46 +124,46 @@ public class UserServiceImpl implements UserService {
 
 	@Override
 	@Transactional
-	public UserVo updateMyInfo(String userId, MyInfoUpdateVo myInfo) {
+	public UserVo updateMyInfo(String userId, MyInfoUpdateVo myInfoUpdateVo) {
 		String passwordHash = userMapper.selectPassword(userId);
 		if (passwordHash == null) {
 			throw new BusinessException(ErrorCode.USER_NOT_FOUND);
 		}
-		myInfo.setUserId(userId);
+		myInfoUpdateVo.setUserId(userId);
 
-		if (myInfo.isPasswordChange()) {
-			if (!myInfo.getPassword().equals(myInfo.getPasswordConfirm())) {
+		if (myInfoUpdateVo.isPasswordChange()) {
+			if (!myInfoUpdateVo.getPassword().equals(myInfoUpdateVo.getPasswordConfirm())) {
 				throw new BusinessException(ErrorCode.PASSWORD_CONFIRM_MISMATCH);
 			}
 			// 현재 비밀번호를 비웠거나 틀린 경우를 구분하지 않는다. (어느 쪽이든 다시 입력하면 된다)
-			if (StringUtils.isEmpty(myInfo.getCurrentPassword())
-				|| !passwordEncoder.matches(myInfo.getCurrentPassword(), passwordHash)) {
+			if (StringUtils.isEmpty(myInfoUpdateVo.getCurrentPassword())
+				|| !passwordEncoder.matches(myInfoUpdateVo.getCurrentPassword(), passwordHash)) {
 				throw new BusinessException(ErrorCode.CURRENT_PASSWORD_MISMATCH);
 			}
 		}
-		if (userMapper.existsEmailOfOthers(myInfo.getEmail(), userId)) {
+		if (userMapper.existsEmailOfOthers(myInfoUpdateVo.getEmail(), userId)) {
 			throw new BusinessException(ErrorCode.EMAIL_DUPLICATED);
 		}
-		if (myInfo.getRoadAddrMgtNo() != null) {
-			ZipcodeVo address = zipcodeService.getAddress(myInfo.getRoadAddrMgtNo());
-			myInfo.setZipcode(address.getZipcode());
-			myInfo.setAddress(address.getRoadAddr());
+		if (myInfoUpdateVo.getRoadAddrMgtNo() != null) {
+			ZipcodeVo address = zipcodeService.getAddress(myInfoUpdateVo.getRoadAddrMgtNo());
+			myInfoUpdateVo.setZipcode(address.getZipcode());
+			myInfoUpdateVo.setAddress(address.getRoadAddr());
 		}
-		if (myInfo.isPasswordChange()) {
-			myInfo.setPassword(passwordEncoder.encode(myInfo.getPassword()));
+		if (myInfoUpdateVo.isPasswordChange()) {
+			myInfoUpdateVo.setPassword(passwordEncoder.encode(myInfoUpdateVo.getPassword()));
 		}
 
 		try {
-			userMapper.updateMyInfo(myInfo);
+			userMapper.updateMyInfo(myInfoUpdateVo);
 		} catch (DuplicateKeyException ex) {
 			throw toDuplicateException(ex);
 		}
 		// 비밀번호가 바뀌면 예전 비밀번호로 만든 자동 로그인(다른 기기 포함)을 모두 끊는다. 지금 로그인 세션은 그대로 쓴다.
-		if (myInfo.isPasswordChange()) {
+		if (myInfoUpdateVo.isPasswordChange()) {
 			loginTokenService.revokeAll(userId);
 		}
-		log.info("개인정보 수정 [{}] 주소 변경 {}, 비밀번호 변경 {}", userId, myInfo.getAddress() != null,
-			myInfo.isPasswordChange());
+		log.info("개인정보 수정 [{}] 주소 변경 {}, 비밀번호 변경 {}", userId, myInfoUpdateVo.getAddress() != null,
+			myInfoUpdateVo.isPasswordChange());
 
 		return userMapper.selectUser(userId);
 	}

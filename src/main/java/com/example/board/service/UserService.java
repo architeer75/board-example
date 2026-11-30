@@ -20,6 +20,7 @@ import com.example.board.domain.UserVo;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * </pre>
  */
 public interface UserService {
@@ -32,11 +33,11 @@ public interface UserService {
 	 *   - 사용자 ID(= 로그인 ID) / 사용자 이름 / 이메일이 이미 있으면 409 (USER_ID_DUPLICATED / USER_NAME_DUPLICATED / EMAIL_DUPLICATED)
 	 *   - 사진을 올리지 않으면 기본 사진(사람 실루엣)을 넣는다. 올린 사진이 PNG·JPG 가 아니면 400 PHOTO_INVALID_TYPE,
 	 *     board.user.photo.max-size 를 넘으면 413 PHOTO_SIZE_EXCEEDED
-	 * @param signup 가입 정보
+	 * @param userSignupVo 가입 정보
 	 * @param photo 사진 파일 (없으면 null)
 	 * @return 가입한 회원 정보
 	 */
-	UserVo signup(UserSignupVo signup, MultipartFile photo);
+	UserVo signup(UserSignupVo userSignupVo, MultipartFile photo);
 
 	/**
 	 * 회원 정보 조회. 없으면 404 USER_NOT_FOUND
@@ -53,10 +54,10 @@ public interface UserService {
 	 *   - 새 비밀번호를 정하면 비밀번호 확인과 같아야 하고(400 PASSWORD_CONFIRM_MISMATCH)
 	 *     현재 비밀번호가 맞아야 한다(400 CURRENT_PASSWORD_MISMATCH). 바꾸면 모든 자동 로그인 토큰을 폐기한다.
 	 * @param userId 로그인한 본인의 사용자 ID
-	 * @param myInfo 바꿀 정보
+	 * @param myInfoUpdateVo 바꿀 정보
 	 * @return 수정한 회원 정보 (본인이므로 주소 전체)
 	 */
-	UserVo updateMyInfo(String userId, MyInfoUpdateVo myInfo);
+	UserVo updateMyInfo(String userId, MyInfoUpdateVo myInfoUpdateVo);
 
 	/**
 	 * 회원 사진을 조회한다. 없는 사용자면 404 USER_NOT_FOUND

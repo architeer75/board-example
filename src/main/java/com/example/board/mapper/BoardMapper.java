@@ -24,6 +24,7 @@ import com.example.board.domain.BoardSearchVo;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * </pre>
  */
 @Mapper
@@ -32,24 +33,24 @@ public interface BoardMapper {
 	/**
 	 * 검색 조건·정렬·페이지로 게시글 목록을 조회한다. (삭제된 글·붙박이글 제외)
 	 * 원글 바로 아래에 답글 행을 펼치고, 원글 + 답글 행 수로 페이지를 자른다.
-	 * @param searchVo 검색 조건
+	 * @param boardSearchVo 검색 조건
 	 * @return 게시글 목록 (한 페이지, 답글은 parentPostId 가 있는 행)
 	 */
-	List<BoardPostVo> selectPosts(BoardSearchVo searchVo);
+	List<BoardPostVo> selectPosts(BoardSearchVo boardSearchVo);
 
 	/**
 	 * 검색 조건에 맞는 게시글 수를 센다. (삭제된 글·붙박이글 제외)
-	 * @param searchVo 검색 조건 (정렬·페이지는 쓰지 않는다)
+	 * @param boardSearchVo 검색 조건 (정렬·페이지는 쓰지 않는다)
 	 * @return 게시글 수
 	 */
-	long selectPostsCnt(BoardSearchVo searchVo);
+	long selectPostsCnt(BoardSearchVo boardSearchVo);
 
 	/**
 	 * 엑셀 다운로드용으로 selectPosts 와 같은 조건·정렬의 게시글을 페이지 없이 모두 조회한다. (붙박이글 제외)
-	 * @param searchVo 검색 조건 (페이지는 쓰지 않는다)
+	 * @param boardSearchVo 검색 조건 (페이지는 쓰지 않는다)
 	 * @return 게시글 목록 (전체)
 	 */
-	List<BoardPostVo> selectPostsForExcel(BoardSearchVo searchVo);
+	List<BoardPostVo> selectPostsForExcel(BoardSearchVo boardSearchVo);
 
 	/**
 	 * 붙박이글 목록을 작성일 내림차순(최신 글 먼저)으로 조회한다. 검색·페이지와 관계없이 전체를 조회한다.
@@ -66,17 +67,17 @@ public interface BoardMapper {
 
 	/**
 	 * 엑셀 다운로드용으로 검색 조건에 맞는 원글의 답글 전체를 조회한다.
-	 * @param searchVo 검색 조건 (selectPostsForExcel 과 같다)
+	 * @param boardSearchVo 검색 조건 (selectPostsForExcel 과 같다)
 	 * @return 삭제되지 않은 답글 목록 (원글 ID, 등록 순)
 	 */
-	List<BoardPostVo> selectReplyPostsForExcel(BoardSearchVo searchVo);
+	List<BoardPostVo> selectReplyPostsForExcel(BoardSearchVo boardSearchVo);
 
 	/**
 	 * 검색 조건에 맞는 원글의 답글 건수를 조회한다. (목록 총 건수, 엑셀 최대 행 수 검사)
-	 * @param searchVo 검색 조건 (selectPostsCnt 와 같다)
+	 * @param boardSearchVo 검색 조건 (selectPostsCnt 와 같다)
 	 * @return 답글 건수
 	 */
-	long selectReplyPostsCnt(BoardSearchVo searchVo);
+	long selectReplyPostsCnt(BoardSearchVo boardSearchVo);
 
 	/**
 	 * 붙박이글 등록·지정 검사를 트랜잭션 끝까지 한 번에 하나씩만 하도록 잠근다. selectPinnedCntForUpdate 바로 앞에서 부른다.
@@ -138,17 +139,17 @@ public interface BoardMapper {
 
 	/**
 	 * 게시글을 등록한다. 생성된 게시글 ID 는 post.postId 에 채운다.
-	 * @param post 등록할 게시글
+	 * @param boardPostVo 등록할 게시글
 	 * @return 등록한 행 수
 	 */
-	int insertPost(BoardPostVo post);
+	int insertPost(BoardPostVo boardPostVo);
 
 	/**
 	 * 게시글의 제목·내용과, pinned 가 있으면 붙박이글 여부를 수정한다.
-	 * @param post 수정할 값 (게시글 ID, 제목, 내용, 붙박이글 여부)
+	 * @param boardPostVo 수정할 값 (게시글 ID, 제목, 내용, 붙박이글 여부)
 	 * @return 바뀐 행 수
 	 */
-	int updatePost(BoardPostVo post);
+	int updatePost(BoardPostVo boardPostVo);
 
 	/**
 	 * 게시글을 논리 삭제한다. (DELETED_YN = 'Y')
@@ -201,10 +202,10 @@ public interface BoardMapper {
 
 	/**
 	 * 댓글을 등록한다. 생성된 댓글 ID 는 comment.commentId 에 채운다.
-	 * @param comment 등록할 댓글
+	 * @param boardCommentVo 등록할 댓글
 	 * @return 등록한 행 수
 	 */
-	int insertComment(BoardCommentVo comment);
+	int insertComment(BoardCommentVo boardCommentVo);
 
 	/**
 	 * 댓글의 정렬 경로(SORT_PATH)를 정한다. 등록 후 생성된 댓글 ID 로 경로를 만들어 넣는다.
@@ -216,10 +217,10 @@ public interface BoardMapper {
 
 	/**
 	 * 댓글 내용을 수정한다.
-	 * @param comment 수정할 값 (댓글 ID, 내용)
+	 * @param boardCommentVo 수정할 값 (댓글 ID, 내용)
 	 * @return 바뀐 행 수
 	 */
-	int updateComment(BoardCommentVo comment);
+	int updateComment(BoardCommentVo boardCommentVo);
 
 	/**
 	 * 댓글 한 건을 삭제한다. (실제 삭제)
@@ -252,8 +253,8 @@ public interface BoardMapper {
 
 	/**
 	 * 첨부 파일 정보를 등록한다. 생성된 파일 ID 는 file.fileId 에 채운다.
-	 * @param file 등록할 첨부 파일 정보
+	 * @param boardFileVo 등록할 첨부 파일 정보
 	 * @return 등록한 행 수
 	 */
-	int insertFile(BoardFileVo file);
+	int insertFile(BoardFileVo boardFileVo);
 }

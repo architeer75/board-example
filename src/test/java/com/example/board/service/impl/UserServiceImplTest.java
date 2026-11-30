@@ -62,6 +62,7 @@ import jakarta.validation.Validator;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * </pre>
  */
 @ExtendWith(MockitoExtension.class)
@@ -125,8 +126,8 @@ class UserServiceImplTest {
 		return vo;
 	}
 
-	private static Set<String> invalidFields(UserSignupVo vo) {
-		return VALIDATOR.validate(vo).stream()
+	private static Set<String> invalidFields(UserSignupVo userSignupVo) {
+		return VALIDATOR.validate(userSignupVo).stream()
 			.map(ConstraintViolation::getPropertyPath)
 			.map(Object::toString)
 			.collect(Collectors.toSet());
@@ -425,8 +426,8 @@ class UserServiceImplTest {
 		return vo;
 	}
 
-	private static Set<String> invalidFields(MyInfoUpdateVo vo) {
-		return VALIDATOR.validate(vo).stream()
+	private static Set<String> invalidFields(MyInfoUpdateVo myInfoUpdateVo) {
+		return VALIDATOR.validate(myInfoUpdateVo).stream()
 			.map(ConstraintViolation::getPropertyPath)
 			.map(Object::toString)
 			.collect(Collectors.toSet());

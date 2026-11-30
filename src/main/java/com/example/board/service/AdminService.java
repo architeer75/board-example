@@ -21,16 +21,17 @@ import com.example.board.domain.AdminVo;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * </pre>
  */
 public interface AdminService {
 
 	/**
 	 * [어드민] 검색 조건·정렬·페이지로 사용자 목록을 조회한다.
-	 * @param searchVo 검색 조건
+	 * @param adminSearchVo 검색 조건
 	 * @return 사용자 목록 한 페이지
 	 */
-	PagingVo<AdminVo> getUsers(AdminSearchVo searchVo);
+	PagingVo<AdminVo> getUsers(AdminSearchVo adminSearchVo);
 
 	/**
 	 * [어드민] 사용자 상세 정보를 조회한다. 없으면 404 USER_NOT_FOUND
@@ -43,10 +44,10 @@ public interface AdminService {
 	 * [어드민] 사용자의 권한·상태를 바꾼다. 자기 자신은 400 ADMIN_SELF_CHANGE_NOT_ALLOWED
 	 * 정상이 아니던 계정을 정상(ACTIVE)으로 바꾸면 로그인 실패 횟수도 0 으로 돌린다.
 	 * @param userId 사용자 ID
-	 * @param update 바꿀 권한·상태
+	 * @param adminUpdateVo 바꿀 권한·상태
 	 * @return 바뀐 사용자 정보
 	 */
-	AdminVo updateUser(String userId, AdminUpdateVo update);
+	AdminVo updateUser(String userId, AdminUpdateVo adminUpdateVo);
 
 	/**
 	 * [어드민] 잠긴 사용자의 잠금을 해제한다. 잠긴 사용자가 아니면 409 USER_NOT_LOCKED
