@@ -83,6 +83,7 @@ board-example/
 - JDK 21, Node.js, MySQL 9.x(또는 PostgreSQL 18.x)
 - DB 에 테이블과 데이터를 만든다. (샘플 사용자 비밀번호는 모두 `1`, 예: `system` / `1`)
 - DB 접속 정보는 Jasypt 로 암호화되어 있으므로 환경변수 `JASYPT_ENCRYPTOR_PASSWORD` 에 키를 등록한다.
+  키는 환경변수로만 받는다. `-Djasypt.encryptor.password`, `--jasypt.encryptor.password`, 설정 파일로 주면 `ps -ef` 등에 키가 보이므로 기동하지 않는다.
 
 ### 개발 환경 (local)
 1. 백엔드 실행 : IntelliJ 에서 `com.example.BoardApplication` 실행 → http://localhost:8080 (Swagger : `/api/swagger`)

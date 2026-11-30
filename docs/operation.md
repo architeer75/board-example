@@ -68,6 +68,9 @@
         setx JASYPT_ENCRYPTOR_PASSWORD "<키>"
 
     명령 기록에 키를 남기지 않으려면 "시스템 속성 → 환경 변수" 창에서 등록한다.
+  - Jasypt 키는 환경변수로만 받는다. (`JasyptConfig`) `-Djasypt.encryptor.password=...`(VM options), `--jasypt.encryptor.password=...`(프로그램 인자),
+    `application.yml` 에 키가 있으면 기동하지 않는다. 명령줄 값은 `ps -ef`·작업 관리자·기동 스크립트에 평문으로 남기 때문이다.
+    dev·prod 서버는 서비스 계정의 환경변수(systemd 는 `EnvironmentFile=` 로 권한 600 파일)로 준다.
 - 이 값으로 정해지는 것
   - 매퍼 XML : `mybatis.mapper-locations: classpath:sqlmap/${board.database.type}/**/*.xml` → `sqlmap/mysql/` 또는 `sqlmap/postgresql/` 만 읽는다.
   - 접속 정보 : local/dev 는 `board.datasource.{mysql|postgresql}.url/username/password` 중 사용 DB 의 것을 `spring.datasource` 가 가져다 쓴다.
