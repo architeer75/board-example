@@ -44,6 +44,7 @@ import com.example.base.service.LoginTokenService.AutoLogin;
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
  * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
+ * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
  * </pre>
  */
 @ExtendWith(MockitoExtension.class)
@@ -68,21 +69,21 @@ class LoginTokenServiceImplTest {
 	}
 
 	private static LoginTokenVo token(String tokenHash, LocalDateTime expiresAt) {
-		LoginTokenVo token = new LoginTokenVo();
-		token.setSeries(SERIES);
-		token.setUserId("bear83");
-		token.setTokenHash(tokenHash);
-		token.setExpiresAt(expiresAt);
-		return token;
+		LoginTokenVo loginTokenVo = new LoginTokenVo();
+		loginTokenVo.setSeries(SERIES);
+		loginTokenVo.setUserId("bear83");
+		loginTokenVo.setTokenHash(tokenHash);
+		loginTokenVo.setExpiresAt(expiresAt);
+		return loginTokenVo;
 	}
 
 	private static LoginUserVo user(String role, String status) {
-		LoginUserVo user = new LoginUserVo();
-		user.setUserId("bear83");
-		user.setUserName("곰돌이");
-		user.setUserRole(role);
-		user.setUserStatus(status);
-		return user;
+		LoginUserVo loginUserVo = new LoginUserVo();
+		loginUserVo.setUserId("bear83");
+		loginUserVo.setUserName("곰돌이");
+		loginUserVo.setUserRole(role);
+		loginUserVo.setUserStatus(status);
+		return loginUserVo;
 	}
 
 	@Test
@@ -120,10 +121,10 @@ class LoginTokenServiceImplTest {
 
 	@Test
 	void 바꾼_직후에는_직전_토큰도_받지만_다시_바꾸지_않는다() {
-		LoginTokenVo rotated = token(LoginTokenServiceImpl.hash(NEWER_TOKEN), LocalDateTime.now().plusDays(1));
-		rotated.setPrevTokenHash(LoginTokenServiceImpl.hash(TOKEN));
-		rotated.setRotatedAt(LocalDateTime.now().minusSeconds(5));
-		when(loginTokenMapper.selectLoginTokenForUpdate(SERIES)).thenReturn(rotated);
+		LoginTokenVo loginTokenVo = token(LoginTokenServiceImpl.hash(NEWER_TOKEN), LocalDateTime.now().plusDays(1));
+		loginTokenVo.setPrevTokenHash(LoginTokenServiceImpl.hash(TOKEN));
+		loginTokenVo.setRotatedAt(LocalDateTime.now().minusSeconds(5));
+		when(loginTokenMapper.selectLoginTokenForUpdate(SERIES)).thenReturn(loginTokenVo);
 		when(authMapper.selectLoginUser("bear83")).thenReturn(user("USER", "ACTIVE"));
 
 		Optional<AutoLogin> result = loginTokenService.autoLogin(COOKIE, "127.0.0.1", "JUnit");
@@ -135,11 +136,11 @@ class LoginTokenServiceImplTest {
 
 	@Test
 	void 시리즈는_맞는데_토큰이_다르면_복제로_보고_사용자의_토큰을_모두_지운다() {
-		LoginTokenVo rotated = token(LoginTokenServiceImpl.hash(NEWER_TOKEN), LocalDateTime.now().plusDays(1));
-		rotated.setPrevTokenHash(LoginTokenServiceImpl.hash(TOKEN));
+		LoginTokenVo loginTokenVo = token(LoginTokenServiceImpl.hash(NEWER_TOKEN), LocalDateTime.now().plusDays(1));
+		loginTokenVo.setPrevTokenHash(LoginTokenServiceImpl.hash(TOKEN));
 		// 직전 토큰이지만 받아 주는 시간(30초)이 지났다.
-		rotated.setRotatedAt(LocalDateTime.now().minusMinutes(5));
-		when(loginTokenMapper.selectLoginTokenForUpdate(SERIES)).thenReturn(rotated);
+		loginTokenVo.setRotatedAt(LocalDateTime.now().minusMinutes(5));
+		when(loginTokenMapper.selectLoginTokenForUpdate(SERIES)).thenReturn(loginTokenVo);
 
 		assertTrue(loginTokenService.autoLogin(COOKIE, "127.0.0.1", "JUnit").isEmpty());
 		verify(loginTokenMapper).deleteLoginTokensByUser("bear83");

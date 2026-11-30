@@ -47,6 +47,7 @@ import lombok.extern.slf4j.Slf4j;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
  * </pre>
  */
 @Slf4j
@@ -90,15 +91,15 @@ public class LoginTokenServiceImpl implements LoginTokenService {
 
 		String series = randomValue();
 		String token = randomValue();
-		LoginTokenVo loginToken = new LoginTokenVo();
-		loginToken.setSeries(series);
-		loginToken.setUserId(userId);
-		loginToken.setTokenHash(hash(token));
-		loginToken.setExpiresAt(now.plus(validity()));
-		loginToken.setLastUsedAt(now);
-		loginToken.setClientIp(clientIp);
-		loginToken.setUserAgent(StringUtils.truncate(userAgent, USER_AGENT_MAX));
-		loginTokenMapper.insertLoginToken(loginToken);
+		LoginTokenVo loginTokenVo = new LoginTokenVo();
+		loginTokenVo.setSeries(series);
+		loginTokenVo.setUserId(userId);
+		loginTokenVo.setTokenHash(hash(token));
+		loginTokenVo.setExpiresAt(now.plus(validity()));
+		loginTokenVo.setLastUsedAt(now);
+		loginTokenVo.setClientIp(clientIp);
+		loginTokenVo.setUserAgent(StringUtils.truncate(userAgent, USER_AGENT_MAX));
+		loginTokenMapper.insertLoginToken(loginTokenVo);
 		log.info("자동 로그인 토큰 발급 [{}] {}일", userId, authProperties.rememberMeDays());
 		return series + ":" + token;
 	}
@@ -111,62 +112,63 @@ public class LoginTokenServiceImpl implements LoginTokenService {
 			log.info("자동 로그인 실패 : 쿠키 형식 오류");
 			return Optional.empty();
 		}
-		LoginTokenVo loginToken = loginTokenMapper.selectLoginTokenForUpdate(parts[0]);
-		if (loginToken == null) {
+		LoginTokenVo loginTokenVo = loginTokenMapper.selectLoginTokenForUpdate(parts[0]);
+		if (loginTokenVo == null) {
 			log.info("자동 로그인 실패 : 없는 토큰 (로그아웃·만료·삭제)");
 			return Optional.empty();
 		}
 		LocalDateTime now = LocalDateTime.now();
-		if (loginToken.getExpiresAt().isBefore(now)) {
-			loginTokenMapper.deleteLoginToken(loginToken.getSeries());
-			log.info("자동 로그인 실패 [{}] 만료된 토큰", loginToken.getUserId());
+		if (loginTokenVo.getExpiresAt().isBefore(now)) {
+			loginTokenMapper.deleteLoginToken(loginTokenVo.getSeries());
+			log.info("자동 로그인 실패 [{}] 만료된 토큰", loginTokenVo.getUserId());
 			return Optional.empty();
 		}
 
 		String tokenHash = hash(parts[1]);
-		boolean current = matches(tokenHash, loginToken.getTokenHash());
-		boolean previous = !current && matches(tokenHash, loginToken.getPrevTokenHash())
-			&& loginToken.getRotatedAt() != null && loginToken.getRotatedAt().plus(PREVIOUS_TOKEN_GRACE).isAfter(now);
+		boolean current = matches(tokenHash, loginTokenVo.getTokenHash());
+		boolean previous = !current && matches(tokenHash, loginTokenVo.getPrevTokenHash())
+			&& loginTokenVo.getRotatedAt() != null
+			&& loginTokenVo.getRotatedAt().plus(PREVIOUS_TOKEN_GRACE).isAfter(now);
 		if (!current && !previous) {
-			loginTokenMapper.deleteLoginTokensByUser(loginToken.getUserId());
+			loginTokenMapper.deleteLoginTokensByUser(loginTokenVo.getUserId());
 			log.warn("자동 로그인 거절 [{}] 토큰 불일치 - 쿠키 복제가 의심되어 이 사용자의 자동 로그인 토큰을 모두 지운다. ip={}",
-				loginToken.getUserId(), clientIp);
+				loginTokenVo.getUserId(), clientIp);
 			return Optional.empty();
 		}
 
-		LoginUserVo user = authMapper.selectLoginUser(loginToken.getUserId());
-		if (user == null || !LoginUserVo.STATUS_ACTIVE.equals(user.getUserStatus())) {
-			loginTokenMapper.deleteLoginTokensByUser(loginToken.getUserId());
-			log.info("자동 로그인 실패 [{}] 사용할 수 없는 계정 ({})", loginToken.getUserId(),
-				user == null ? "없음" : user.getUserStatus());
+		LoginUserVo loginUserVo = authMapper.selectLoginUser(loginTokenVo.getUserId());
+		if (loginUserVo == null || !LoginUserVo.STATUS_ACTIVE.equals(loginUserVo.getUserStatus())) {
+			loginTokenMapper.deleteLoginTokensByUser(loginTokenVo.getUserId());
+			log.info("자동 로그인 실패 [{}] 사용할 수 없는 계정 ({})", loginTokenVo.getUserId(),
+				loginUserVo == null ? "없음" : loginUserVo.getUserStatus());
 			return Optional.empty();
 		}
 
 		String newCookieValue = null;
 		if (current) {
 			String token = randomValue();
-			loginToken.setTokenHash(hash(token));
-			loginToken.setRotatedAt(now);
-			loginToken.setExpiresAt(now.plus(validity()));
-			loginToken.setLastUsedAt(now);
-			loginToken.setClientIp(clientIp);
-			loginToken.setUserAgent(StringUtils.truncate(userAgent, USER_AGENT_MAX));
-			loginTokenMapper.updateRotateLoginToken(loginToken);
-			authMapper.updateLoginSuccess(user.getUserId());
-			newCookieValue = loginToken.getSeries() + ":" + token;
+			loginTokenVo.setTokenHash(hash(token));
+			loginTokenVo.setRotatedAt(now);
+			loginTokenVo.setExpiresAt(now.plus(validity()));
+			loginTokenVo.setLastUsedAt(now);
+			loginTokenVo.setClientIp(clientIp);
+			loginTokenVo.setUserAgent(StringUtils.truncate(userAgent, USER_AGENT_MAX));
+			loginTokenMapper.updateRotateLoginToken(loginTokenVo);
+			authMapper.updateLoginSuccess(loginUserVo.getUserId());
+			newCookieValue = loginTokenVo.getSeries() + ":" + token;
 		}
-		log.info("자동 로그인 [{}] ip={}{}", user.getUserId(), clientIp, current ? "" : " (직전 토큰, 동시 요청)");
+		log.info("자동 로그인 [{}] ip={}{}", loginUserVo.getUserId(), clientIp, current ? "" : " (직전 토큰, 동시 요청)");
 
-		UserSessionVo userSession = UserSessionVo.builder()
-			.userId(user.getUserId())
-			.userName(user.getUserName())
-			.email(user.getEmail())
-			.userRole(user.getUserRole())
+		UserSessionVo userSessionVo = UserSessionVo.builder()
+			.userId(loginUserVo.getUserId())
+			.userName(loginUserVo.getUserName())
+			.email(loginUserVo.getEmail())
+			.userRole(loginUserVo.getUserRole())
 			.userIp(clientIp)
 			.loginAt(now)
 			.autoLogin(true)
 			.build();
-		return Optional.of(new AutoLogin(userSession, newCookieValue));
+		return Optional.of(new AutoLogin(userSessionVo, newCookieValue));
 	}
 
 	@Override
@@ -194,14 +196,14 @@ public class LoginTokenServiceImpl implements LoginTokenService {
 		if (parts == null) {
 			return true;
 		}
-		LoginTokenVo loginToken = loginTokenMapper.selectLoginToken(parts[0]);
-		if (loginToken == null) {
+		LoginTokenVo loginTokenVo = loginTokenMapper.selectLoginToken(parts[0]);
+		if (loginTokenVo == null) {
 			return true;
 		}
-		if (StringUtils.equalsIgnoreCase(loginToken.getUserId(), userId)) {
+		if (StringUtils.equalsIgnoreCase(loginTokenVo.getUserId(), userId)) {
 			return false;
 		}
-		loginTokenMapper.deleteLoginToken(loginToken.getSeries());
+		loginTokenMapper.deleteLoginToken(loginTokenVo.getSeries());
 		return true;
 	}
 

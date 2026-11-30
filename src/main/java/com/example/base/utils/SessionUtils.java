@@ -34,6 +34,7 @@ import jakarta.servlet.http.HttpSession;
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
  * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
+ * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
  * </pre>
  */
 public final class SessionUtils {
@@ -53,8 +54,8 @@ public final class SessionUtils {
 	 */
 	public static Optional<UserSessionVo> getUserSession() {
 		Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-		if (authentication != null && authentication.getPrincipal() instanceof UserSessionVo session) {
-			return Optional.of(session);
+		if (authentication != null && authentication.getPrincipal() instanceof UserSessionVo userSessionVo) {
+			return Optional.of(userSessionVo);
 		}
 		return Optional.empty();
 	}
@@ -87,8 +88,8 @@ public final class SessionUtils {
 			return false;
 		}
 		try {
-			return session.getAttribute(UserSessionVo.SESSION_KEY) instanceof UserSessionVo userSession
-				&& userSession.validate();
+			return session.getAttribute(UserSessionVo.SESSION_KEY) instanceof UserSessionVo userSessionVo
+				&& userSessionVo.validate();
 		} catch (IllegalStateException e) {
 			// 이 요청 처리 중에 세션이 무효화된 경우
 			return false;

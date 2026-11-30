@@ -41,6 +41,7 @@ import lombok.extern.slf4j.Slf4j;
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
  * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
+ * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
  * </pre>
  */
 @Slf4j
@@ -70,39 +71,40 @@ public class AuthServiceImpl implements AuthService {
 	 * @param adminOnly true 면 관리자(USER_ROLE = ADMIN)만 로그인할 수 있다.
 	 */
 	private UserSessionVo authenticate(LoginVo loginVo, String clientIp, boolean adminOnly) {
-		LoginUserVo user = authMapper.selectLoginUser(StringUtils.trim(loginVo.getUserId()));
+		LoginUserVo loginUserVo = authMapper.selectLoginUser(StringUtils.trim(loginVo.getUserId()));
 
-		if (user == null || user.getPassword() == null) {
+		if (loginUserVo == null || loginUserVo.getPassword() == null) {
 			log.info("로그인 실패 [{}] 없는 사용자 또는 비밀번호 미설정", loginVo.getUserId());
 			throw new BusinessException(ErrorCode.LOGIN_FAILED);
 		}
-		if (!passwordEncoder.matches(loginVo.getPassword(), user.getPassword())) {
+		if (!passwordEncoder.matches(loginVo.getPassword(), loginUserVo.getPassword())) {
 			int maxLoginFail = authProperties.maxLoginFail();
-			int failCnt = (user.getLoginFailCnt() == null ? 0 : user.getLoginFailCnt()) + 1;
-			authMapper.updateLoginFail(user.getUserId(), maxLoginFail);
-			log.info("로그인 실패 [{}] 비밀번호 불일치 (연속 {}회)", user.getUserId(), failCnt);
-			if (maxLoginFail > 0 && failCnt >= maxLoginFail && LoginUserVo.STATUS_ACTIVE.equals(user.getUserStatus())) {
-				log.warn("계정 잠금 [{}] 연속 로그인 실패 {}회", user.getUserId(), failCnt);
+			int failCnt = (loginUserVo.getLoginFailCnt() == null ? 0 : loginUserVo.getLoginFailCnt()) + 1;
+			authMapper.updateLoginFail(loginUserVo.getUserId(), maxLoginFail);
+			log.info("로그인 실패 [{}] 비밀번호 불일치 (연속 {}회)", loginUserVo.getUserId(), failCnt);
+			if (maxLoginFail > 0 && failCnt >= maxLoginFail
+				&& LoginUserVo.STATUS_ACTIVE.equals(loginUserVo.getUserStatus())) {
+				log.warn("계정 잠금 [{}] 연속 로그인 실패 {}회", loginUserVo.getUserId(), failCnt);
 			}
 			throw new BusinessException(ErrorCode.LOGIN_FAILED);
 		}
-		if (!LoginUserVo.STATUS_ACTIVE.equals(user.getUserStatus())) {
-			log.info("로그인 실패 [{}] 사용할 수 없는 계정 ({})", user.getUserId(), user.getUserStatus());
+		if (!LoginUserVo.STATUS_ACTIVE.equals(loginUserVo.getUserStatus())) {
+			log.info("로그인 실패 [{}] 사용할 수 없는 계정 ({})", loginUserVo.getUserId(), loginUserVo.getUserStatus());
 			throw new BusinessException(ErrorCode.ACCOUNT_UNAVAILABLE);
 		}
-		if (adminOnly && !UserSessionVo.ROLE_ADMIN.equals(user.getUserRole())) {
-			log.info("관리자 로그인 거절 [{}] 관리자가 아님 ({})", user.getUserId(), user.getUserRole());
+		if (adminOnly && !UserSessionVo.ROLE_ADMIN.equals(loginUserVo.getUserRole())) {
+			log.info("관리자 로그인 거절 [{}] 관리자가 아님 ({})", loginUserVo.getUserId(), loginUserVo.getUserRole());
 			throw new BusinessException(ErrorCode.ADMIN_ONLY);
 		}
 
-		authMapper.updateLoginSuccess(user.getUserId());
-		log.info("{} [{}] ip={}", adminOnly ? "관리자 로그인" : "로그인", user.getUserId(), clientIp);
+		authMapper.updateLoginSuccess(loginUserVo.getUserId());
+		log.info("{} [{}] ip={}", adminOnly ? "관리자 로그인" : "로그인", loginUserVo.getUserId(), clientIp);
 
 		return UserSessionVo.builder()
-			.userId(user.getUserId())
-			.userName(user.getUserName())
-			.email(user.getEmail())
-			.userRole(user.getUserRole())
+			.userId(loginUserVo.getUserId())
+			.userName(loginUserVo.getUserName())
+			.email(loginUserVo.getEmail())
+			.userRole(loginUserVo.getUserRole())
 			.userIp(clientIp)
 			.loginAt(LocalDateTime.now())
 			.build();

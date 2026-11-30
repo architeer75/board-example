@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
  * </pre>
  */
 class ZipcodeKeywordTest {
@@ -104,14 +105,14 @@ class ZipcodeKeywordTest {
 
 	@Test
 	void 참고항목은_동_지역의_법정동과_건물명이다() {
-		ZipcodeVo seoul = new ZipcodeVo();
-		seoul.setLegalEmdNm("세종로");
-		seoul.setBuildingName("정부서울청사");
-		assertEquals("(세종로, 정부서울청사)", seoul.getRoadAddrRef());
+		ZipcodeVo seoulZipcodeVo = new ZipcodeVo();
+		seoulZipcodeVo.setLegalEmdNm("세종로");
+		seoulZipcodeVo.setBuildingName("정부서울청사");
+		assertEquals("(세종로, 정부서울청사)", seoulZipcodeVo.getRoadAddrRef());
 
-		ZipcodeVo yangpyeong = new ZipcodeVo();
-		yangpyeong.setLegalEmdNm("양평읍");
-		yangpyeong.setLegalRiNm("양근리");
-		assertNull(yangpyeong.getRoadAddrRef());
+		ZipcodeVo yangpyeongZipcodeVo = new ZipcodeVo();
+		yangpyeongZipcodeVo.setLegalEmdNm("양평읍");
+		yangpyeongZipcodeVo.setLegalRiNm("양근리");
+		assertNull(yangpyeongZipcodeVo.getRoadAddrRef());
 	}
 }

@@ -45,6 +45,7 @@ import com.example.board.service.UserService;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
  * </pre>
  */
 @ExtendWith(MockitoExtension.class)
@@ -63,9 +64,12 @@ class AdminServiceImplTest {
 	@BeforeEach
 	void setUp() {
 		adminService = new AdminServiceImpl(adminMapper, userService);
-		UserSessionVo session = UserSessionVo.builder().userId(ADMIN_ID).userRole(UserSessionVo.ROLE_ADMIN).build();
+		UserSessionVo userSessionVo = UserSessionVo.builder()
+			.userId(ADMIN_ID)
+			.userRole(UserSessionVo.ROLE_ADMIN)
+			.build();
 		SecurityContextHolder.getContext().setAuthentication(
-			UsernamePasswordAuthenticationToken.authenticated(session, null, List.of()));
+			UsernamePasswordAuthenticationToken.authenticated(userSessionVo, null, List.of()));
 	}
 
 	@AfterEach
@@ -74,18 +78,18 @@ class AdminServiceImplTest {
 	}
 
 	private static AdminVo user(String userId, String status) {
-		AdminVo user = new AdminVo();
-		user.setUserId(userId);
-		user.setUserRole("USER");
-		user.setUserStatus(status);
-		return user;
+		AdminVo adminVo = new AdminVo();
+		adminVo.setUserId(userId);
+		adminVo.setUserRole("USER");
+		adminVo.setUserStatus(status);
+		return adminVo;
 	}
 
 	private static AdminUpdateVo update(String role, String status) {
-		AdminUpdateVo update = new AdminUpdateVo();
-		update.setUserRole(role);
-		update.setUserStatus(status);
-		return update;
+		AdminUpdateVo adminUpdateVo = new AdminUpdateVo();
+		adminUpdateVo.setUserRole(role);
+		adminUpdateVo.setUserStatus(status);
+		return adminUpdateVo;
 	}
 
 	private static ErrorCode errorCodeOf(Runnable action) {
@@ -94,30 +98,30 @@ class AdminServiceImplTest {
 
 	@Test
 	void 검색_조건의_빈_값은_조건_없음으로_본다() {
-		AdminSearchVo search = new AdminSearchVo();
-		search.setUserId("  ");
-		search.setUserName("");
-		search.setEmail(" ");
-		search.setUserRole("");
-		search.setUserStatus(" ");
+		AdminSearchVo adminSearchVo = new AdminSearchVo();
+		adminSearchVo.setUserId("  ");
+		adminSearchVo.setUserName("");
+		adminSearchVo.setEmail(" ");
+		adminSearchVo.setUserRole("");
+		adminSearchVo.setUserStatus(" ");
 
-		assertNull(search.getUserId());
-		assertNull(search.getUserName());
-		assertNull(search.getEmail());
-		assertNull(search.getUserRole());
-		assertNull(search.getUserStatus());
+		assertNull(adminSearchVo.getUserId());
+		assertNull(adminSearchVo.getUserName());
+		assertNull(adminSearchVo.getEmail());
+		assertNull(adminSearchVo.getUserRole());
+		assertNull(adminSearchVo.getUserStatus());
 	}
 
 	@Test
 	void 정렬_조건을_생략하거나_비우면_가입일_내림차순이다() {
-		AdminSearchVo search = new AdminSearchVo();
-		assertEquals("createdAt", search.getSort());
-		assertEquals("desc", search.getOrder());
+		AdminSearchVo adminSearchVo = new AdminSearchVo();
+		assertEquals("createdAt", adminSearchVo.getSort());
+		assertEquals("desc", adminSearchVo.getOrder());
 
-		search.setSort("");
-		search.setOrder(" ");
-		assertEquals(AdminSearchVo.DEFAULT_SORT, search.getSort());
-		assertEquals(AdminSearchVo.DEFAULT_ORDER, search.getOrder());
+		adminSearchVo.setSort("");
+		adminSearchVo.setOrder(" ");
+		assertEquals(AdminSearchVo.DEFAULT_SORT, adminSearchVo.getSort());
+		assertEquals(AdminSearchVo.DEFAULT_ORDER, adminSearchVo.getOrder());
 	}
 
 	@Test

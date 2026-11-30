@@ -37,6 +37,7 @@ import com.example.base.properties.BoardAuthProperties;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
  * </pre>
  */
 @ExtendWith(MockitoExtension.class)
@@ -57,30 +58,30 @@ class AuthServiceImplTest {
 	}
 
 	private LoginUserVo user(String userId, String role, String status) {
-		LoginUserVo user = new LoginUserVo();
-		user.setUserId(userId);
-		user.setPassword(passwordEncoder.encode("1"));
-		user.setUserName(userId);
-		user.setUserRole(role);
-		user.setUserStatus(status);
-		user.setLoginFailCnt(0);
-		return user;
+		LoginUserVo loginUserVo = new LoginUserVo();
+		loginUserVo.setUserId(userId);
+		loginUserVo.setPassword(passwordEncoder.encode("1"));
+		loginUserVo.setUserName(userId);
+		loginUserVo.setUserRole(role);
+		loginUserVo.setUserStatus(status);
+		loginUserVo.setLoginFailCnt(0);
+		return loginUserVo;
 	}
 
 	private static LoginVo login(String userId, String password) {
-		LoginVo login = new LoginVo();
-		login.setUserId(userId);
-		login.setPassword(password);
-		return login;
+		LoginVo loginVo = new LoginVo();
+		loginVo.setUserId(userId);
+		loginVo.setPassword(password);
+		return loginVo;
 	}
 
 	@Test
 	void 관리자는_관리자_로그인에_성공한다() {
 		when(authMapper.selectLoginUser("system")).thenReturn(user("system", "ADMIN", "ACTIVE"));
 
-		UserSessionVo session = authService.adminLogin(login("system", "1"), "127.0.0.1");
+		UserSessionVo userSessionVo = authService.adminLogin(login("system", "1"), "127.0.0.1");
 
-		assertEquals("system", session.getUserId());
+		assertEquals("system", userSessionVo.getUserId());
 		verify(authMapper).updateLoginSuccess("system");
 	}
 

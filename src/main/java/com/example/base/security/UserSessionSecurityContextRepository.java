@@ -37,6 +37,7 @@ import lombok.extern.slf4j.Slf4j;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
  * </pre>
  */
 @Slf4j
@@ -93,11 +94,11 @@ public class UserSessionSecurityContextRepository implements SecurityContextRepo
 
 	private SecurityContext readContext(HttpServletRequest request) {
 		SecurityContext context = SecurityContextHolder.createEmptyContext();
-		UserSessionVo userSession = getUserSession(request);
-		if (userSession != null) {
-			String role = "ROLE_" + StringUtils.defaultIfBlank(userSession.getUserRole(), "USER");
+		UserSessionVo userSessionVo = getUserSession(request);
+		if (userSessionVo != null) {
+			String role = "ROLE_" + StringUtils.defaultIfBlank(userSessionVo.getUserRole(), "USER");
 			context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
-				userSession, null, List.of(new SimpleGrantedAuthority(role))));
+				userSessionVo, null, List.of(new SimpleGrantedAuthority(role))));
 		}
 		return context;
 	}
@@ -109,8 +110,8 @@ public class UserSessionSecurityContextRepository implements SecurityContextRepo
 		}
 		try {
 			Object value = session.getAttribute(UserSessionVo.SESSION_KEY);
-			if (value instanceof UserSessionVo userSession && userSession.validate()) {
-				return userSession;
+			if (value instanceof UserSessionVo userSessionVo && userSessionVo.validate()) {
+				return userSessionVo;
 			}
 			if (value != null) {
 				log.warn("올바르지 않은 세션 객체 [{}] {}", session.getId(), value.getClass().getName());

@@ -32,6 +32,7 @@ import lombok.RequiredArgsConstructor;
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
  * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
+ * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
  * </pre>
  */
 @Service
@@ -53,10 +54,10 @@ public class ZipcodeServiceImpl implements ZipcodeService {
 
 	@Override
 	public ZipcodeVo getAddress(String roadAddrMgtNo) {
-		ZipcodeVo address = zipcodeMapper.selectAddress(roadAddrMgtNo);
-		if (address == null) {
+		ZipcodeVo zipcodeVo = zipcodeMapper.selectAddress(roadAddrMgtNo);
+		if (zipcodeVo == null) {
 			throw new BusinessException(ErrorCode.ADDRESS_NOT_FOUND);
 		}
-		return address;
+		return zipcodeVo;
 	}
 }

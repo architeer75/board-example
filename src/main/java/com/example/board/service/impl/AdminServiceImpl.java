@@ -42,6 +42,7 @@ import lombok.extern.slf4j.Slf4j;
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
  * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
+ * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
  * </pre>
  */
 @Slf4j
@@ -69,53 +70,53 @@ public class AdminServiceImpl implements AdminService {
 	@Override
 	@Transactional
 	public AdminVo updateUser(String userId, AdminUpdateVo adminUpdateVo) {
-		AdminVo user = findUser(userId);
-		checkNotSelf(user.getUserId());
+		AdminVo adminVo = findUser(userId);
+		checkNotSelf(adminVo.getUserId());
 
-		adminUpdateVo.setUserId(user.getUserId());
+		adminUpdateVo.setUserId(adminVo.getUserId());
 		adminUpdateVo.setResetLoginFail(LoginUserVo.STATUS_ACTIVE.equals(adminUpdateVo.getUserStatus())
-			&& !LoginUserVo.STATUS_ACTIVE.equals(user.getUserStatus()));
+			&& !LoginUserVo.STATUS_ACTIVE.equals(adminVo.getUserStatus()));
 		adminMapper.updateUser(adminUpdateVo);
-		log.info("[어드민] 사용자 변경 [{}] 권한 {} → {}, 상태 {} → {}", user.getUserId(),
-			user.getUserRole(), adminUpdateVo.getUserRole(), user.getUserStatus(), adminUpdateVo.getUserStatus());
-		return findUser(user.getUserId());
+		log.info("[어드민] 사용자 변경 [{}] 권한 {} → {}, 상태 {} → {}", adminVo.getUserId(),
+			adminVo.getUserRole(), adminUpdateVo.getUserRole(), adminVo.getUserStatus(), adminUpdateVo.getUserStatus());
+		return findUser(adminVo.getUserId());
 	}
 
 	@Override
 	@Transactional
 	public AdminVo unlockUser(String userId) {
-		AdminVo user = findUser(userId);
-		if (adminMapper.unlockUser(user.getUserId()) == 0) {
+		AdminVo adminVo = findUser(userId);
+		if (adminMapper.unlockUser(adminVo.getUserId()) == 0) {
 			throw new BusinessException(ErrorCode.USER_NOT_LOCKED);
 		}
-		log.info("[어드민] 잠금 해제 [{}]", user.getUserId());
-		return findUser(user.getUserId());
+		log.info("[어드민] 잠금 해제 [{}]", adminVo.getUserId());
+		return findUser(adminVo.getUserId());
 	}
 
 	@Override
 	@Transactional
 	public AdminVo changeUserPhoto(String userId, MultipartFile photo) {
-		AdminVo user = findUser(userId);
-		userService.changePhoto(user.getUserId(), photo);
-		log.info("[어드민] 사진 변경 [{}]", user.getUserId());
-		return findUser(user.getUserId());
+		AdminVo adminVo = findUser(userId);
+		userService.changePhoto(adminVo.getUserId(), photo);
+		log.info("[어드민] 사진 변경 [{}]", adminVo.getUserId());
+		return findUser(adminVo.getUserId());
 	}
 
 	@Override
 	@Transactional
 	public AdminVo resetUserPhoto(String userId) {
-		AdminVo user = findUser(userId);
-		userService.resetPhoto(user.getUserId());
-		log.info("[어드민] 사진을 기본 사진으로 되돌림 [{}]", user.getUserId());
-		return findUser(user.getUserId());
+		AdminVo adminVo = findUser(userId);
+		userService.resetPhoto(adminVo.getUserId());
+		log.info("[어드민] 사진을 기본 사진으로 되돌림 [{}]", adminVo.getUserId());
+		return findUser(adminVo.getUserId());
 	}
 
 	private AdminVo findUser(String userId) {
-		AdminVo user = adminMapper.selectUser(userId);
-		if (user == null) {
+		AdminVo adminVo = adminMapper.selectUser(userId);
+		if (adminVo == null) {
 			throw new BusinessException(ErrorCode.USER_NOT_FOUND);
 		}
-		return user;
+		return adminVo;
 	}
 
 	/** 사용자 ID 는 대소문자를 구분하지 않는다. */

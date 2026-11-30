@@ -49,6 +49,7 @@ import lombok.extern.slf4j.Slf4j;
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
  * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
+ * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
  * </pre>
  */
 @Slf4j
@@ -74,7 +75,7 @@ public class AuthController {
 		+ "rememberMe 가 true 면 자동 로그인 쿠키(BOARD_REMEMBER_ME)도 발급한다. 샘플이므로 모든 사용자의 비밀번호는 1 이다.")
 	public ApiResponse<UserSessionVo> login(@RequestBody @Valid LoginVo loginVo, HttpServletRequest request,
 		HttpServletResponse response) {
-		UserSessionVo userSession = authService.login(loginVo, request.getRemoteAddr());
+		UserSessionVo userSessionVo = authService.login(loginVo, request.getRemoteAddr());
 
 		// 이 브라우저의 이전 자동 로그인 토큰은 버리고, 로그인 상태 유지를 골랐으면 새로 발급한다. (Set-Cookie 는 한 번만)
 		String oldCookieValue = RememberMeCookies.read(request);
@@ -82,13 +83,13 @@ public class AuthController {
 			loginTokenService.revoke(oldCookieValue);
 		}
 		if (loginVo.isRememberMe() && loginTokenService.isEnabled()) {
-			String cookieValue = loginTokenService.issue(userSession.getUserId(), request.getRemoteAddr(),
+			String cookieValue = loginTokenService.issue(userSessionVo.getUserId(), request.getRemoteAddr(),
 				request.getHeader(HttpHeaders.USER_AGENT));
 			RememberMeCookies.write(request, response, cookieValue, loginTokenService.validity());
 		} else if (oldCookieValue != null) {
 			RememberMeCookies.clear(request, response);
 		}
-		return ApiResponse.ok(SessionUtils.startSession(request, userSession));
+		return ApiResponse.ok(SessionUtils.startSession(request, userSessionVo));
 	}
 
 	/**
@@ -105,13 +106,13 @@ public class AuthController {
 			+ "관리자가 아니면 세션을 만들지 않고 403 ADMIN_ONLY 로 응답한다.")
 	public ApiResponse<UserSessionVo> adminLogin(@RequestBody @Valid LoginVo loginVo, HttpServletRequest request,
 		HttpServletResponse response) {
-		UserSessionVo userSession = authService.adminLogin(loginVo, request.getRemoteAddr());
+		UserSessionVo userSessionVo = authService.adminLogin(loginVo, request.getRemoteAddr());
 
 		String cookieValue = RememberMeCookies.read(request);
-		if (cookieValue != null && loginTokenService.revokeUnlessOwner(cookieValue, userSession.getUserId())) {
+		if (cookieValue != null && loginTokenService.revokeUnlessOwner(cookieValue, userSessionVo.getUserId())) {
 			RememberMeCookies.clear(request, response);
 		}
-		return ApiResponse.ok(SessionUtils.startSession(request, userSession));
+		return ApiResponse.ok(SessionUtils.startSession(request, userSessionVo));
 	}
 
 	/**

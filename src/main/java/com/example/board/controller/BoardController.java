@@ -68,6 +68,7 @@ import lombok.extern.slf4j.Slf4j;
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
  * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
+ * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
  * </pre>
  */
 @Slf4j
@@ -323,14 +324,14 @@ public class BoardController {
 	@Operation(summary = "01-06. 첨부 파일 다운로드", description = "게시글의 첨부 파일을 원본 파일명으로 내려받는다. "
 		+ "볼 수 없는 비밀글의 파일이면 403 SECRET_POST_LOCKED")
 	public ResponseEntity<Resource> downloadFile(@PathVariable Long postId, @PathVariable Long fileId) {
-		BoardFileVo file = boardService.getFile(postId, fileId);
-		Resource resource = boardService.loadFile(file);
+		BoardFileVo boardFileVo = boardService.getFile(postId, fileId);
+		Resource resource = boardService.loadFile(boardFileVo);
 		ContentDisposition disposition = ContentDisposition.attachment()
-			.filename(file.getOriginFileName(), StandardCharsets.UTF_8)
+			.filename(boardFileVo.getOriginFileName(), StandardCharsets.UTF_8)
 			.build();
 		return ResponseEntity.ok()
 			.contentType(MediaType.APPLICATION_OCTET_STREAM)
-			.contentLength(file.getFileSize())
+			.contentLength(boardFileVo.getFileSize())
 			.header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
 			.body(resource);
 	}

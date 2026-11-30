@@ -27,6 +27,7 @@ import lombok.ToString;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
  * </pre>
  */
 @Getter
@@ -59,10 +60,10 @@ public class BoardPostExcelVo {
 	 * @return 등록할 게시글
 	 */
 	public BoardPostVo toPost() {
-		BoardPostVo post = new BoardPostVo();
-		post.setTitle(title);
-		post.setContent(content);
-		post.setPinned(Boolean.TRUE.equals(pinned));
-		return post;
+		BoardPostVo boardPostVo = new BoardPostVo();
+		boardPostVo.setTitle(title);
+		boardPostVo.setContent(content);
+		boardPostVo.setPinned(Boolean.TRUE.equals(pinned));
+		return boardPostVo;
 	}
 }

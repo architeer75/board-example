@@ -74,6 +74,7 @@ import jakarta.validation.Validation;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
  * </pre>
  */
 @ExtendWith(MockitoExtension.class)
@@ -117,22 +118,22 @@ class BoardServiceImplTest {
 	}
 
 	private static void login(String userId, String role) {
-		UserSessionVo session = UserSessionVo.builder().userId(userId).userRole(role).build();
+		UserSessionVo userSessionVo = UserSessionVo.builder().userId(userId).userRole(role).build();
 		SecurityContextHolder.getContext().setAuthentication(
-			UsernamePasswordAuthenticationToken.authenticated(session, null, List.of()));
+			UsernamePasswordAuthenticationToken.authenticated(userSessionVo, null, List.of()));
 	}
 
 	private static BoardPostVo postBy(String userId) {
-		BoardPostVo post = new BoardPostVo();
-		post.setCreatedBy(userId);
-		return post;
+		BoardPostVo boardPostVo = new BoardPostVo();
+		boardPostVo.setCreatedBy(userId);
+		return boardPostVo;
 	}
 
 	private static BoardCommentVo commentBy(String userId, long postId) {
-		BoardCommentVo comment = new BoardCommentVo();
-		comment.setPostId(postId);
-		comment.setCreatedBy(userId);
-		return comment;
+		BoardCommentVo boardCommentVo = new BoardCommentVo();
+		boardCommentVo.setPostId(postId);
+		boardCommentVo.setCreatedBy(userId);
+		return boardCommentVo;
 	}
 
 	@Test
@@ -197,12 +198,12 @@ class BoardServiceImplTest {
 		login(OTHER_ID, UserSessionVo.ROLE_ADMIN);
 		when(boardMapper.selectPostWriter(1L)).thenReturn(OWNER_ID);
 		when(boardMapper.selectPost(1L)).thenReturn(postBy(OWNER_ID));
-		BoardPostVo request = new BoardPostVo();
+		BoardPostVo boardPostVo = new BoardPostVo();
 
-		boardService.updatePost(1L, request);
+		boardService.updatePost(1L, boardPostVo);
 		boardService.deletePost(1L);
 
-		verify(boardMapper).updatePost(request);
+		verify(boardMapper).updatePost(boardPostVo);
 		verify(boardMapper).softDeletePost(1L);
 	}
 
@@ -210,12 +211,12 @@ class BoardServiceImplTest {
 	void 관리자는_다른_사용자의_댓글을_수정하고_삭제할_수_있다() {
 		login(OTHER_ID, UserSessionVo.ROLE_ADMIN);
 		when(boardMapper.selectComment(5L)).thenReturn(commentBy(OWNER_ID, 1L));
-		BoardCommentVo request = new BoardCommentVo();
+		BoardCommentVo boardCommentVo = new BoardCommentVo();
 
-		boardService.updateComment(1L, 5L, request);
+		boardService.updateComment(1L, 5L, boardCommentVo);
 		boardService.deleteComment(1L, 5L);
 
-		verify(boardMapper).updateComment(request);
+		verify(boardMapper).updateComment(boardCommentVo);
 		verify(boardMapper).deleteComment(5L);
 	}
 
@@ -235,12 +236,12 @@ class BoardServiceImplTest {
 	@Test
 	void 본인_댓글은_수정할_수_있다() {
 		when(boardMapper.selectComment(5L)).thenReturn(commentBy(OWNER_ID, 1L));
-		BoardCommentVo request = new BoardCommentVo();
+		BoardCommentVo boardCommentVo = new BoardCommentVo();
 
-		boardService.updateComment(1L, 5L, request);
+		boardService.updateComment(1L, 5L, boardCommentVo);
 
-		assertEquals(5L, request.getCommentId());
-		verify(boardMapper).updateComment(request);
+		assertEquals(5L, boardCommentVo.getCommentId());
+		verify(boardMapper).updateComment(boardCommentVo);
 	}
 
 	@Test
@@ -269,9 +270,9 @@ class BoardServiceImplTest {
 	@Test
 	void 관리자는_하위_댓글이_있는_댓글을_하위_댓글과_함께_삭제한다() {
 		login(OTHER_ID, UserSessionVo.ROLE_ADMIN);
-		BoardCommentVo comment = commentBy(OWNER_ID, 1L);
-		comment.setSortPath("0000000001/0000000005");
-		when(boardMapper.selectComment(5L)).thenReturn(comment);
+		BoardCommentVo boardCommentVo = commentBy(OWNER_ID, 1L);
+		boardCommentVo.setSortPath("0000000001/0000000005");
+		when(boardMapper.selectComment(5L)).thenReturn(boardCommentVo);
 		when(boardMapper.existsReply(5L)).thenReturn(true);
 
 		boardService.deleteComment(1L, 5L);
@@ -300,16 +301,17 @@ class BoardServiceImplTest {
 
 	@Test
 	void 댓글은_6단계를_초과할_수_없다() {
-		BoardCommentVo parent = new BoardCommentVo();
-		parent.setPostId(1L);
-		parent.setDepth(6);
+		BoardCommentVo parentBoardCommentVo = new BoardCommentVo();
+		parentBoardCommentVo.setPostId(1L);
+		parentBoardCommentVo.setDepth(6);
 		when(boardMapper.selectPostAccess(1L)).thenReturn(postBy(OWNER_ID));
-		when(boardMapper.selectComment(7L)).thenReturn(parent);
+		when(boardMapper.selectComment(7L)).thenReturn(parentBoardCommentVo);
 
-		BoardCommentVo request = new BoardCommentVo();
-		request.setParentId(7L);
+		BoardCommentVo requestBoardCommentVo = new BoardCommentVo();
+		requestBoardCommentVo.setParentId(7L);
 
-		BusinessException ex = assertThrows(BusinessException.class, () -> boardService.createComment(1L, request));
+		BusinessException ex = assertThrows(BusinessException.class,
+			() -> boardService.createComment(1L, requestBoardCommentVo));
 
 		assertEquals(ErrorCode.COMMENT_DEPTH_EXCEEDED, ex.getErrorCode());
 		assertArrayEquals(new Object[] {6}, ex.getMessageArgs());
@@ -318,26 +320,26 @@ class BoardServiceImplTest {
 
 	@Test
 	void 대댓글은_부모_단계에_1을_더하고_부모_경로를_이어받는다() {
-		BoardCommentVo parent = new BoardCommentVo();
-		parent.setPostId(1L);
-		parent.setDepth(2);
-		parent.setSortPath("0000000001/0000000007");
+		BoardCommentVo parentBoardCommentVo = new BoardCommentVo();
+		parentBoardCommentVo.setPostId(1L);
+		parentBoardCommentVo.setDepth(2);
+		parentBoardCommentVo.setSortPath("0000000001/0000000007");
 		when(boardMapper.selectPostAccess(1L)).thenReturn(postBy(OWNER_ID));
-		when(boardMapper.selectComment(7L)).thenReturn(parent);
+		when(boardMapper.selectComment(7L)).thenReturn(parentBoardCommentVo);
 		doAnswer(invocation -> {
-			BoardCommentVo inserted = invocation.getArgument(0);
-			inserted.setCommentId(9L);
+			BoardCommentVo insertedBoardCommentVo = invocation.getArgument(0);
+			insertedBoardCommentVo.setCommentId(9L);
 			return 1;
 		}).when(boardMapper).insertComment(any(BoardCommentVo.class));
 		when(boardMapper.selectComment(9L)).thenReturn(new BoardCommentVo());
 
-		BoardCommentVo request = new BoardCommentVo();
-		request.setParentId(7L);
-		request.setContent("대댓글");
-		request.setWriter("테스터");
-		boardService.createComment(1L, request);
+		BoardCommentVo requestBoardCommentVo = new BoardCommentVo();
+		requestBoardCommentVo.setParentId(7L);
+		requestBoardCommentVo.setContent("대댓글");
+		requestBoardCommentVo.setWriter("테스터");
+		boardService.createComment(1L, requestBoardCommentVo);
 
-		assertEquals(3, request.getDepth());
+		assertEquals(3, requestBoardCommentVo.getDepth());
 		verify(boardMapper).updateCommentSortPath(9L, "0000000001/0000000007/0000000009");
 	}
 
@@ -359,24 +361,24 @@ class BoardServiceImplTest {
 	@Test
 	void 첨부_파일은_저장_후_게시글_ID로_등록된다() {
 		doAnswer(invocation -> {
-			BoardPostVo inserted = invocation.getArgument(0);
-			inserted.setPostId(3L);
+			BoardPostVo insertedBoardPostVo = invocation.getArgument(0);
+			insertedBoardPostVo.setPostId(3L);
 			return 1;
 		}).when(boardMapper).insertPost(any(BoardPostVo.class));
-		BoardFileVo stored = new BoardFileVo();
-		when(fileStorage.store(any())).thenReturn(stored);
+		BoardFileVo boardFileVo = new BoardFileVo();
+		when(fileStorage.store(any())).thenReturn(boardFileVo);
 		when(boardMapper.selectPost(3L)).thenReturn(new BoardPostVo());
-		when(boardMapper.selectFilesByPost(3L)).thenReturn(List.of(stored));
+		when(boardMapper.selectFilesByPost(3L)).thenReturn(List.of(boardFileVo));
 
 		MultipartFile file = new MockMultipartFile("files", "가나다.txt", "text/plain", "hello".getBytes());
 		MultipartFile emptySlot = new MockMultipartFile("files", "", "application/octet-stream", new byte[0]);
-		BoardPostVo saved = boardService.createPost(new BoardPostVo(), List.of(file, emptySlot));
+		BoardPostVo savedBoardPostVo = boardService.createPost(new BoardPostVo(), List.of(file, emptySlot));
 
-		assertEquals(3L, stored.getPostId());
-		assertEquals(1, saved.getFiles().size());
+		assertEquals(3L, boardFileVo.getPostId());
+		assertEquals(1, savedBoardPostVo.getFiles().size());
 		verify(fileStorage).store(file);
 		verify(fileStorage, never()).store(emptySlot);
-		verify(boardMapper).insertFile(stored);
+		verify(boardMapper).insertFile(boardFileVo);
 	}
 
 	@Test
@@ -403,9 +405,10 @@ class BoardServiceImplTest {
 		login(OWNER_ID, UserSessionVo.ROLE_ADMIN);
 		when(boardMapper.softDeletePosts(List.of(3L, 1L, 2L))).thenReturn(2); // 1건은 그사이 다른 사람이 삭제
 
-		BoardPostDeleteResultVo result = boardService.deletePosts(java.util.Arrays.asList(3L, 1L, 3L, null, 2L));
+		BoardPostDeleteResultVo boardPostDeleteResultVo =
+			boardService.deletePosts(java.util.Arrays.asList(3L, 1L, 3L, null, 2L));
 
-		assertEquals(new BoardPostDeleteResultVo(3, 2), result);
+		assertEquals(new BoardPostDeleteResultVo(3, 2), boardPostDeleteResultVo);
 		verify(boardMapper, never()).existsCommentByPost(any());
 	}
 
@@ -418,9 +421,9 @@ class BoardServiceImplTest {
 	}
 
 	private static BoardPostVo pinnedRequest(boolean pinned) {
-		BoardPostVo post = new BoardPostVo();
-		post.setPinned(pinned);
-		return post;
+		BoardPostVo boardPostVo = new BoardPostVo();
+		boardPostVo.setPinned(pinned);
+		return boardPostVo;
 	}
 
 	@Test
@@ -439,17 +442,17 @@ class BoardServiceImplTest {
 	@Test
 	void 붙박이글이_최대_건수_미만이면_붙박이글로_등록된다() {
 		login(OWNER_ID, UserSessionVo.ROLE_ADMIN);
-		BoardPostVo request = pinnedRequest(true);
+		BoardPostVo boardPostVo = pinnedRequest(true);
 		when(boardMapper.selectPinnedCntForUpdate(null)).thenReturn(BoardServiceImpl.MAX_PINNED_POSTS - 1);
 		when(boardMapper.selectPost(any())).thenReturn(new BoardPostVo());
 
-		boardService.createPost(request, null);
+		boardService.createPost(boardPostVo, null);
 
 		// PostgreSQL 은 건수 조회 전에 권고 잠금을 잡아야 동시 등록으로 한도를 넘지 않는다. (MySQL 은 SELECT 1)
 		InOrder order = inOrder(boardMapper);
 		order.verify(boardMapper).lockPinnedPosts();
 		order.verify(boardMapper).selectPinnedCntForUpdate(null);
-		order.verify(boardMapper).insertPost(request);
+		order.verify(boardMapper).insertPost(boardPostVo);
 	}
 
 	@Test
@@ -489,28 +492,28 @@ class BoardServiceImplTest {
 	}
 
 	private static BoardPostVo replyRequest(long parentPostId, boolean pinned) {
-		BoardPostVo post = pinnedRequest(pinned);
-		post.setParentPostId(parentPostId);
-		return post;
+		BoardPostVo boardPostVo = pinnedRequest(pinned);
+		boardPostVo.setParentPostId(parentPostId);
+		return boardPostVo;
 	}
 
 	private static BoardPostVo postRef(long postId, Long parentPostId) {
-		BoardPostVo post = postBy(OWNER_ID);
-		post.setPostId(postId);
-		post.setParentPostId(parentPostId);
-		return post;
+		BoardPostVo boardPostVo = postBy(OWNER_ID);
+		boardPostVo.setPostId(postId);
+		boardPostVo.setParentPostId(parentPostId);
+		return boardPostVo;
 	}
 
 	@Test
 	void 답글은_원글_ID와_함께_등록된다() {
-		BoardPostVo request = replyRequest(1L, false);
+		BoardPostVo boardPostVo = replyRequest(1L, false);
 		when(boardMapper.selectPostRef(1L)).thenReturn(postRef(1L, null));
 		when(boardMapper.selectPost(any())).thenReturn(new BoardPostVo());
 
-		boardService.createPost(request, null);
+		boardService.createPost(boardPostVo, null);
 
-		assertEquals(1L, request.getParentPostId());
-		verify(boardMapper).insertPost(request);
+		assertEquals(1L, boardPostVo.getParentPostId());
+		verify(boardMapper).insertPost(boardPostVo);
 	}
 
 	@Test
@@ -551,9 +554,9 @@ class BoardServiceImplTest {
 	@Test
 	void 붙박이글에는_관리자도_답글을_달_수_없다() {
 		login(OWNER_ID, UserSessionVo.ROLE_ADMIN);
-		BoardPostVo pinnedParent = postRef(1L, null);
-		pinnedParent.setPinned(true);
-		when(boardMapper.selectPostRef(1L)).thenReturn(pinnedParent);
+		BoardPostVo boardPostVo = postRef(1L, null);
+		boardPostVo.setPinned(true);
+		when(boardMapper.selectPostRef(1L)).thenReturn(boardPostVo);
 
 		BusinessException ex = assertThrows(BusinessException.class,
 			() -> boardService.createPost(replyRequest(1L, false), null));
@@ -580,12 +583,12 @@ class BoardServiceImplTest {
 	void 수정으로는_원글을_바꿀_수_없다() {
 		when(boardMapper.selectPostWriter(1L)).thenReturn(OWNER_ID);
 		when(boardMapper.selectPost(1L)).thenReturn(postBy(OWNER_ID));
-		BoardPostVo request = replyRequest(7L, false);
+		BoardPostVo boardPostVo = replyRequest(7L, false);
 
-		boardService.updatePost(1L, request);
+		boardService.updatePost(1L, boardPostVo);
 
-		assertNull(request.getParentPostId());
-		verify(boardMapper).updatePost(request);
+		assertNull(boardPostVo.getParentPostId());
+		verify(boardMapper).updatePost(boardPostVo);
 	}
 
 	@Test
@@ -623,53 +626,54 @@ class BoardServiceImplTest {
 
 	@Test
 	void 목록의_총_건수는_원글과_답글을_합한다() {
-		BoardSearchVo search = new BoardSearchVo();
+		BoardSearchVo boardSearchVo = new BoardSearchVo();
 		List<BoardPostVo> rows = List.of(postRef(1L, null), postRef(3L, 1L), postRef(2L, null));
-		when(boardMapper.selectPosts(search)).thenReturn(rows);
-		when(boardMapper.selectPostsCnt(search)).thenReturn(20L);
-		when(boardMapper.selectReplyPostsCnt(search)).thenReturn(7L);
+		when(boardMapper.selectPosts(boardSearchVo)).thenReturn(rows);
+		when(boardMapper.selectPostsCnt(boardSearchVo)).thenReturn(20L);
+		when(boardMapper.selectReplyPostsCnt(boardSearchVo)).thenReturn(7L);
 
-		PagingVo<BoardPostVo> page = boardService.getPosts(search);
+		PagingVo<BoardPostVo> pagingVo = boardService.getPosts(boardSearchVo);
 
-		assertEquals(rows, page.getContent());
-		assertEquals(27L, page.getTotalCount());
+		assertEquals(rows, pagingVo.getContent());
+		assertEquals(27L, pagingVo.getTotalCount());
 		verify(boardMapper, never()).selectReplyPosts(any());
 	}
 
 	@Test
 	void 붙박이글은_답글을_한_번의_조회로_붙인다() {
-		BoardPostVo pinned = postRef(1L, null);
-		BoardPostVo reply = postRef(3L, 1L);
-		when(boardMapper.selectPinnedPosts()).thenReturn(List.of(pinned));
-		when(boardMapper.selectReplyPosts(List.of(1L))).thenReturn(List.of(reply));
+		BoardPostVo pinnedBoardPostVo = postRef(1L, null);
+		BoardPostVo replyBoardPostVo = postRef(3L, 1L);
+		when(boardMapper.selectPinnedPosts()).thenReturn(List.of(pinnedBoardPostVo));
+		when(boardMapper.selectReplyPosts(List.of(1L))).thenReturn(List.of(replyBoardPostVo));
 
 		boardService.getPinnedPosts();
 
-		assertEquals(List.of(reply), pinned.getReplies());
+		assertEquals(List.of(replyBoardPostVo), pinnedBoardPostVo.getReplies());
 	}
 
 	@Test
 	void 엑셀_다운로드는_원글_바로_아래에_답글을_둔다() {
 		login(OWNER_ID, "ADMIN");
-		BoardSearchVo search = new BoardSearchVo();
-		BoardPostVo first = postRef(1L, null);
-		BoardPostVo second = postRef(2L, null);
-		BoardPostVo reply = postRef(3L, 1L);
-		when(boardMapper.selectPostsCnt(search)).thenReturn(2L);
-		when(boardMapper.selectReplyPostsCnt(search)).thenReturn(1L);
-		when(boardMapper.selectPostsForExcel(search)).thenReturn(List.of(first, second));
-		when(boardMapper.selectReplyPostsForExcel(search)).thenReturn(List.of(reply));
+		BoardSearchVo boardSearchVo = new BoardSearchVo();
+		BoardPostVo firstBoardPostVo = postRef(1L, null);
+		BoardPostVo secondBoardPostVo = postRef(2L, null);
+		BoardPostVo replyBoardPostVo = postRef(3L, 1L);
+		when(boardMapper.selectPostsCnt(boardSearchVo)).thenReturn(2L);
+		when(boardMapper.selectReplyPostsCnt(boardSearchVo)).thenReturn(1L);
+		when(boardMapper.selectPostsForExcel(boardSearchVo)).thenReturn(List.of(firstBoardPostVo, secondBoardPostVo));
+		when(boardMapper.selectReplyPostsForExcel(boardSearchVo)).thenReturn(List.of(replyBoardPostVo));
 
-		assertEquals(List.of(first, reply, second), boardService.getPostsForExcel(search));
+		assertEquals(List.of(firstBoardPostVo, replyBoardPostVo, secondBoardPostVo),
+			boardService.getPostsForExcel(boardSearchVo));
 	}
 
 	private BoardPostVo secretPostBy(long postId, String userId) {
-		BoardPostVo post = postBy(userId);
-		post.setPostId(postId);
-		post.setSecret(true);
-		post.setViewCnt(0);
-		post.setSecretPassword(passwordEncoder.encode("1234"));
-		return post;
+		BoardPostVo boardPostVo = postBy(userId);
+		boardPostVo.setPostId(postId);
+		boardPostVo.setSecret(true);
+		boardPostVo.setViewCnt(0);
+		boardPostVo.setSecretPassword(passwordEncoder.encode("1234"));
+		return boardPostVo;
 	}
 
 	@Test
@@ -695,10 +699,10 @@ class BoardServiceImplTest {
 
 	@Test
 	void 원글_작성자는_비밀_답글을_비밀번호_없이_본다() {
-		BoardPostVo reply = secretPostBy(2L, OTHER_ID);
-		reply.setParentPostId(1L);
-		reply.setParentCreatedBy(OWNER_ID);
-		when(boardMapper.selectPost(2L)).thenReturn(reply);
+		BoardPostVo boardPostVo = secretPostBy(2L, OTHER_ID);
+		boardPostVo.setParentPostId(1L);
+		boardPostVo.setParentCreatedBy(OWNER_ID);
+		when(boardMapper.selectPost(2L)).thenReturn(boardPostVo);
 
 		boardService.getPost(2L);
 
@@ -708,9 +712,9 @@ class BoardServiceImplTest {
 	@Test
 	void 볼_수_없는_비밀글의_댓글과_첨부_파일은_조회할_수_없다() {
 		when(boardMapper.selectPostAccess(1L)).thenReturn(secretPostBy(1L, OTHER_ID));
-		BoardFileVo file = new BoardFileVo();
-		file.setPostId(1L);
-		when(boardMapper.selectFile(3L)).thenReturn(file);
+		BoardFileVo boardFileVo = new BoardFileVo();
+		boardFileVo.setPostId(1L);
+		when(boardMapper.selectFile(3L)).thenReturn(boardFileVo);
 
 		List<BusinessException> errors = List.of(
 			assertThrows(BusinessException.class, () -> boardService.getComments(1L)),
@@ -734,28 +738,28 @@ class BoardServiceImplTest {
 
 	@Test
 	void 비밀글은_비밀번호를_bcrypt_해시로_저장한다() {
-		BoardPostVo request = new BoardPostVo();
-		request.setSecret(true);
-		request.setSecretPassword("1234");
+		BoardPostVo boardPostVo = new BoardPostVo();
+		boardPostVo.setSecret(true);
+		boardPostVo.setSecretPassword("1234");
 		when(boardMapper.selectPost(any())).thenReturn(new BoardPostVo());
 
-		boardService.createPost(request, null);
+		boardService.createPost(boardPostVo, null);
 
-		assertTrue(request.getSecretPassword().startsWith("{bcrypt}"));
-		assertTrue(passwordEncoder.matches("1234", request.getSecretPassword()));
-		verify(boardMapper).insertPost(request);
+		assertTrue(boardPostVo.getSecretPassword().startsWith("{bcrypt}"));
+		assertTrue(passwordEncoder.matches("1234", boardPostVo.getSecretPassword()));
+		verify(boardMapper).insertPost(boardPostVo);
 	}
 
 	@Test
 	void 비밀번호_없이_비밀글로_등록하거나_바꿀_수_없다() {
 		when(boardMapper.selectPostWriter(1L)).thenReturn(OWNER_ID);
 		when(boardMapper.selectPostAccess(1L)).thenReturn(postBy(OWNER_ID));
-		BoardPostVo request = new BoardPostVo();
-		request.setSecret(true);
+		BoardPostVo boardPostVo = new BoardPostVo();
+		boardPostVo.setSecret(true);
 
 		List<BusinessException> errors = List.of(
-			assertThrows(BusinessException.class, () -> boardService.createPost(request, null)),
-			assertThrows(BusinessException.class, () -> boardService.updatePost(1L, request)));
+			assertThrows(BusinessException.class, () -> boardService.createPost(boardPostVo, null)),
+			assertThrows(BusinessException.class, () -> boardService.updatePost(1L, boardPostVo)));
 
 		errors.forEach(ex -> assertEquals(ErrorCode.SECRET_PASSWORD_REQUIRED, ex.getErrorCode()));
 		verify(boardMapper, never()).insertPost(any());
@@ -767,25 +771,25 @@ class BoardServiceImplTest {
 		when(boardMapper.selectPostWriter(1L)).thenReturn(OWNER_ID);
 		when(boardMapper.selectPostAccess(1L)).thenReturn(secretPostBy(1L, OWNER_ID));
 		when(boardMapper.selectPost(1L)).thenReturn(postBy(OWNER_ID));
-		BoardPostVo request = new BoardPostVo();
-		request.setSecret(true);
+		BoardPostVo boardPostVo = new BoardPostVo();
+		boardPostVo.setSecret(true);
 
-		boardService.updatePost(1L, request);
+		boardService.updatePost(1L, boardPostVo);
 
-		assertNull(request.getSecretPassword());
-		verify(boardMapper).updatePost(request);
+		assertNull(boardPostVo.getSecretPassword());
+		verify(boardMapper).updatePost(boardPostVo);
 	}
 
 	@Test
 	void 목록_검색에는_요청_값_대신_로그인_사용자를_채운다() {
-		BoardSearchVo search = new BoardSearchVo();
-		search.setViewerId("hacker");
-		search.setViewerAdmin(true);
+		BoardSearchVo boardSearchVo = new BoardSearchVo();
+		boardSearchVo.setViewerId("hacker");
+		boardSearchVo.setViewerAdmin(true);
 
-		boardService.getPosts(search);
+		boardService.getPosts(boardSearchVo);
 
-		assertEquals(OWNER_ID, search.getViewerId());
-		assertFalse(search.isViewerAdmin());
+		assertEquals(OWNER_ID, boardSearchVo.getViewerId());
+		assertFalse(boardSearchVo.isViewerAdmin());
 	}
 
 	@Test
@@ -800,24 +804,25 @@ class BoardServiceImplTest {
 	@Test
 	void 엑셀_다운로드는_붙박이글을_맨_위에_두고_검색_결과를_모두_담는다() {
 		login(OWNER_ID, "ADMIN");
-		BoardSearchVo search = new BoardSearchVo();
-		BoardPostVo pinned = pinnedRequest(true);
-		BoardPostVo normal = pinnedRequest(false);
-		when(boardMapper.selectPinnedPosts()).thenReturn(List.of(pinned));
-		when(boardMapper.selectPostsCnt(search)).thenReturn(1L);
-		when(boardMapper.selectPostsForExcel(search)).thenReturn(List.of(normal));
+		BoardSearchVo boardSearchVo = new BoardSearchVo();
+		BoardPostVo pinnedBoardPostVo = pinnedRequest(true);
+		BoardPostVo normalBoardPostVo = pinnedRequest(false);
+		when(boardMapper.selectPinnedPosts()).thenReturn(List.of(pinnedBoardPostVo));
+		when(boardMapper.selectPostsCnt(boardSearchVo)).thenReturn(1L);
+		when(boardMapper.selectPostsForExcel(boardSearchVo)).thenReturn(List.of(normalBoardPostVo));
 
-		assertEquals(List.of(pinned, normal), boardService.getPostsForExcel(search));
+		assertEquals(List.of(pinnedBoardPostVo, normalBoardPostVo), boardService.getPostsForExcel(boardSearchVo));
 	}
 
 	@Test
 	void 엑셀_다운로드_건수가_최대_행_수를_넘으면_조회하지_않는다() {
 		login(OWNER_ID, "ADMIN");
-		BoardSearchVo search = new BoardSearchVo();
+		BoardSearchVo boardSearchVo = new BoardSearchVo();
 		when(boardMapper.selectPinnedPosts()).thenReturn(List.of(new BoardPostVo()));
-		when(boardMapper.selectPostsCnt(search)).thenReturn(3L);
+		when(boardMapper.selectPostsCnt(boardSearchVo)).thenReturn(3L);
 
-		BusinessException ex = assertThrows(BusinessException.class, () -> boardService.getPostsForExcel(search));
+		BusinessException ex = assertThrows(BusinessException.class,
+			() -> boardService.getPostsForExcel(boardSearchVo));
 
 		assertEquals(ErrorCode.EXCEL_ROW_LIMIT_EXCEEDED, ex.getErrorCode());
 		assertArrayEquals(new Object[] {3, 4L}, ex.getMessageArgs());
@@ -825,11 +830,11 @@ class BoardServiceImplTest {
 	}
 
 	private static ExcelRow<BoardPostExcelVo> excelRow(int rowNum, String title, Boolean pinned) {
-		BoardPostExcelVo vo = new BoardPostExcelVo();
-		vo.setTitle(title);
-		vo.setContent(title + " 내용");
-		vo.setPinned(pinned);
-		return new ExcelRow<>(rowNum, vo);
+		BoardPostExcelVo boardPostExcelVo = new BoardPostExcelVo();
+		boardPostExcelVo.setTitle(title);
+		boardPostExcelVo.setContent(title + " 내용");
+		boardPostExcelVo.setPinned(pinned);
+		return new ExcelRow<>(rowNum, boardPostExcelVo);
 	}
 
 	/** Batch 실행기 mock 이 실제처럼 행마다 action 을 실행하고 처리 건수를 돌려주게 한다. */

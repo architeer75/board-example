@@ -43,21 +43,22 @@ import com.fasterxml.jackson.databind.json.JsonMapper;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
  * </pre>
  */
 class ExcelUtilsTest {
 
 	private static BoardPostVo post(Long rowNo, String title, boolean pinned) {
-		BoardPostVo post = new BoardPostVo();
-		post.setRowNo(rowNo);
-		post.setTitle(title);
-		post.setWriter("홍길동");
-		post.setPinned(pinned);
-		post.setCommentCnt(2);
-		post.setViewCnt(1234);
-		post.setContent("본문은 엑셀에 넣지 않는다");
-		post.setCreatedAt(LocalDateTime.of(2026, 11, 10, 9, 30, 15));
-		return post;
+		BoardPostVo boardPostVo = new BoardPostVo();
+		boardPostVo.setRowNo(rowNo);
+		boardPostVo.setTitle(title);
+		boardPostVo.setWriter("홍길동");
+		boardPostVo.setPinned(pinned);
+		boardPostVo.setCommentCnt(2);
+		boardPostVo.setViewCnt(1234);
+		boardPostVo.setContent("본문은 엑셀에 넣지 않는다");
+		boardPostVo.setCreatedAt(LocalDateTime.of(2026, 11, 10, 9, 30, 15));
+		return boardPostVo;
 	}
 
 	/**

@@ -62,6 +62,7 @@ import lombok.extern.slf4j.Slf4j;
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
  * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
+ * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
  * </pre>
  */
 @Slf4j
@@ -167,15 +168,15 @@ public class UserController {
 			+ "다른 사용자의 이메일 409 EMAIL_DUPLICATED")
 	public ApiResponse<UserVo> updateMyInfo(@RequestBody @Valid MyInfoUpdateVo myInfoUpdateVo,
 		@Parameter(hidden = true) @AuthenticationPrincipal UserSessionVo userSessionVo, HttpServletRequest request) {
-		UserVo user = userService.updateMyInfo(userSessionVo.getUserId(), myInfoUpdateVo);
+		UserVo userVo = userService.updateMyInfo(userSessionVo.getUserId(), myInfoUpdateVo);
 
 		// 로그인 세션의 이메일도 바꾼다. 같은 객체라도 세션에 다시 넣어야 세션 저장소(복제·외부 저장소)에 반영된다.
-		userSessionVo.setEmail(user.getEmail());
+		userSessionVo.setEmail(userVo.getEmail());
 		HttpSession session = request.getSession(false);
 		if (session != null) {
 			session.setAttribute(UserSessionVo.SESSION_KEY, userSessionVo);
 		}
-		return ApiResponse.ok(user);
+		return ApiResponse.ok(userVo);
 	}
 
 	/**

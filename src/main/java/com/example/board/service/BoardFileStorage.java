@@ -48,6 +48,7 @@ import lombok.extern.slf4j.Slf4j;
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
  * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
+ * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
  * </pre>
  */
 @Slf4j
@@ -106,15 +107,15 @@ public class BoardFileStorage {
 				throw e;
 			}
 
-			BoardFileVo vo = new BoardFileVo();
-			vo.setOriginFileName(originName);
-			vo.setStoredFileName(target.getFileName().toString());
-			vo.setFileExt(ext);
-			vo.setFileSize(Files.size(target));
-			vo.setContentType(StringUtils.truncate(file.getContentType(), 100));
-			vo.setFilePath(relativeDir);
+			BoardFileVo boardFileVo = new BoardFileVo();
+			boardFileVo.setOriginFileName(originName);
+			boardFileVo.setStoredFileName(target.getFileName().toString());
+			boardFileVo.setFileExt(ext);
+			boardFileVo.setFileSize(Files.size(target));
+			boardFileVo.setContentType(StringUtils.truncate(file.getContentType(), 100));
+			boardFileVo.setFilePath(relativeDir);
 			log.info("첨부 파일 저장 '{}' -> {}", originName, target);
-			return vo;
+			return boardFileVo;
 		} catch (IOException e) {
 			log.error("첨부 파일 저장 실패 '{}'", originName, e);
 			throw new BusinessException(ErrorCode.FILE_STORE_FAILED);

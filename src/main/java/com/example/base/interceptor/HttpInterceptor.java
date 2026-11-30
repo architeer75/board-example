@@ -49,6 +49,7 @@ import lombok.extern.slf4j.Slf4j;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
  * </pre>
  */
 @Slf4j
@@ -134,8 +135,8 @@ public class HttpInterceptor implements HandlerInterceptor {
 			return Optional.empty();
 		}
 		try {
-			return session.getAttribute(UserSessionVo.SESSION_KEY) instanceof UserSessionVo user
-				? Optional.of(user) : Optional.empty();
+			return session.getAttribute(UserSessionVo.SESSION_KEY) instanceof UserSessionVo userSessionVo
+				? Optional.of(userSessionVo) : Optional.empty();
 		} catch (IllegalStateException e) {
 			// 로그아웃 등으로 이 요청 중에 세션이 무효화된 경우
 			return Optional.empty();

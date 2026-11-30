@@ -56,6 +56,7 @@ import lombok.extern.slf4j.Slf4j;
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
  * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
+ * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
  * </pre>
  */
 @Slf4j
@@ -90,9 +91,9 @@ public class UserServiceImpl implements UserService {
 		if (userMapper.existsEmail(userSignupVo.getEmail())) {
 			throw new BusinessException(ErrorCode.EMAIL_DUPLICATED);
 		}
-		ZipcodeVo address = zipcodeService.getAddress(userSignupVo.getRoadAddrMgtNo());
-		userSignupVo.setZipcode(address.getZipcode());
-		userSignupVo.setAddress(address.getRoadAddr());
+		ZipcodeVo zipcodeVo = zipcodeService.getAddress(userSignupVo.getRoadAddrMgtNo());
+		userSignupVo.setZipcode(zipcodeVo.getZipcode());
+		userSignupVo.setAddress(zipcodeVo.getRoadAddr());
 		userSignupVo.setPhoto(photo == null ? userPhotoSupport.defaultPhoto() : userPhotoSupport.read(photo));
 
 		userSignupVo.setPassword(passwordEncoder.encode(userSignupVo.getPassword()));
@@ -108,18 +109,18 @@ public class UserServiceImpl implements UserService {
 
 	@Override
 	public UserVo getUser(String userId) {
-		UserVo user = userMapper.selectUser(userId);
-		if (user == null) {
+		UserVo userVo = userMapper.selectUser(userId);
+		if (userVo == null) {
 			throw new BusinessException(ErrorCode.USER_NOT_FOUND);
 		}
 		boolean owner = SessionUtils.getUserId().map(userId::equalsIgnoreCase).orElse(false);
-		if (!owner && !SessionUtils.isAdmin() && user.getAddress() != null) {
-			user.setAddress(regionOf(user.getAddress()));
-			user.setZipcode(null);
-			user.setAddressDetail(null);
-			user.setAddressMasked(true);
+		if (!owner && !SessionUtils.isAdmin() && userVo.getAddress() != null) {
+			userVo.setAddress(regionOf(userVo.getAddress()));
+			userVo.setZipcode(null);
+			userVo.setAddressDetail(null);
+			userVo.setAddressMasked(true);
 		}
-		return user;
+		return userVo;
 	}
 
 	@Override
@@ -145,9 +146,9 @@ public class UserServiceImpl implements UserService {
 			throw new BusinessException(ErrorCode.EMAIL_DUPLICATED);
 		}
 		if (myInfoUpdateVo.getRoadAddrMgtNo() != null) {
-			ZipcodeVo address = zipcodeService.getAddress(myInfoUpdateVo.getRoadAddrMgtNo());
-			myInfoUpdateVo.setZipcode(address.getZipcode());
-			myInfoUpdateVo.setAddress(address.getRoadAddr());
+			ZipcodeVo zipcodeVo = zipcodeService.getAddress(myInfoUpdateVo.getRoadAddrMgtNo());
+			myInfoUpdateVo.setZipcode(zipcodeVo.getZipcode());
+			myInfoUpdateVo.setAddress(zipcodeVo.getRoadAddr());
 		}
 		if (myInfoUpdateVo.isPasswordChange()) {
 			myInfoUpdateVo.setPassword(passwordEncoder.encode(myInfoUpdateVo.getPassword()));

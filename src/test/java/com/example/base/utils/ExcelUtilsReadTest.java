@@ -54,6 +54,7 @@ import com.example.board.domain.BoardPostExcelVo;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
  * </pre>
  */
 class ExcelUtilsReadTest {
@@ -112,10 +113,10 @@ class ExcelUtilsReadTest {
 		assertEquals(10, rows.size());
 		assertEquals(2, rows.get(0).rowNum(), "헤더가 1행이므로 데이터는 2행부터");
 		assertEquals(11, rows.get(9).rowNum());
-		BoardPostExcelVo first = rows.get(0).data();
-		assertEquals("[엑셀 업로드] 엑셀 업로드 기능이 추가되었습니다", first.getTitle());
-		assertTrue(first.getContent().contains("\n"), "셀 안 줄바꿈 유지");
-		assertEquals(Boolean.FALSE, first.getPinned());
+		BoardPostExcelVo boardPostExcelVo = rows.get(0).data();
+		assertEquals("[엑셀 업로드] 엑셀 업로드 기능이 추가되었습니다", boardPostExcelVo.getTitle());
+		assertTrue(boardPostExcelVo.getContent().contains("\n"), "셀 안 줄바꿈 유지");
+		assertEquals(Boolean.FALSE, boardPostExcelVo.getPinned());
 		assertNull(rows.get(1).data().getPinned(), "빈 공지는 null (등록 시 일반 글)");
 		assertEquals(Boolean.FALSE, rows.get(4).data().getPinned(), "소문자 n 도 N");
 		assertEquals("[엑셀 업로드] =SUM(1,2) 수식처럼 보이는 제목", rows.get(9).data().getTitle());
@@ -209,19 +210,19 @@ class ExcelUtilsReadTest {
 
 	@Test
 	void 다운로드_형식으로_쓴_파일을_그대로_다시_읽을_수_있다() throws IOException {
-		BoardPostExcelVo vo = new BoardPostExcelVo();
-		vo.setTitle("왕복 테스트");
-		vo.setContent("첫 줄\n둘째 줄");
-		vo.setPinned(true);
+		BoardPostExcelVo boardPostExcelVo = new BoardPostExcelVo();
+		boardPostExcelVo.setTitle("왕복 테스트");
+		boardPostExcelVo.setContent("첫 줄\n둘째 줄");
+		boardPostExcelVo.setPinned(true);
 		ByteArrayOutputStream out = new ByteArrayOutputStream();
-		ExcelUtils.write(out, "sheet", BoardPostExcelVo.class, List.of(vo));
+		ExcelUtils.write(out, "sheet", BoardPostExcelVo.class, List.of(boardPostExcelVo));
 
-		BoardPostExcelVo read = ExcelUtils.read(new ByteArrayInputStream(out.toByteArray()), BoardPostExcelVo.class,
-			MAX_ROWS, validator).get(0).data();
+		BoardPostExcelVo readBoardPostExcelVo = ExcelUtils.read(new ByteArrayInputStream(out.toByteArray()),
+			BoardPostExcelVo.class, MAX_ROWS, validator).get(0).data();
 
-		assertEquals("왕복 테스트", read.getTitle());
-		assertEquals("첫 줄\n둘째 줄", read.getContent());
-		assertEquals(Boolean.TRUE, read.getPinned(), "Boolean 은 Y 로 쓰고 Y 를 true 로 읽는다");
+		assertEquals("왕복 테스트", readBoardPostExcelVo.getTitle());
+		assertEquals("첫 줄\n둘째 줄", readBoardPostExcelVo.getContent());
+		assertEquals(Boolean.TRUE, readBoardPostExcelVo.getPinned(), "Boolean 은 Y 로 쓰고 Y 를 true 로 읽는다");
 	}
 
 	/** 숫자·날짜 변환 확인용 : 같은 헤더를 문자열로 쓰는 VO 와 타입으로 읽는 VO */
@@ -246,11 +247,11 @@ class ExcelUtilsReadTest {
 	}
 
 	private static TextVo textRow(Object count, Object amount, Object day) {
-		TextVo vo = new TextVo();
-		vo.count = count;
-		vo.amount = amount;
-		vo.day = day;
-		return vo;
+		TextVo textVo = new TextVo();
+		textVo.count = count;
+		textVo.amount = amount;
+		textVo.day = day;
+		return textVo;
 	}
 
 	private static byte[] xlsx(TextVo... rows) throws IOException {
@@ -261,18 +262,18 @@ class ExcelUtilsReadTest {
 
 	@Test
 	void 숫자와_날짜는_셀_타입과_문자열_모두_읽고_잘못된_값은_행별로_알린다() throws IOException {
-		TextVo cells = textRow(3, new BigDecimal("1234.5"), LocalDate.of(2026, 11, 11)); // 숫자·날짜 셀
-		TextVo texts = textRow("1,000", "12.30", "2026-11-12"); // 문자열
-		TextVo wrong = textRow("1.5", "abc", "2026/13/45"); // 오류 3건
+		TextVo cellsTextVo = textRow(3, new BigDecimal("1234.5"), LocalDate.of(2026, 11, 11)); // 숫자·날짜 셀
+		TextVo textsTextVo = textRow("1,000", "12.30", "2026-11-12"); // 문자열
+		TextVo wrongTextVo = textRow("1.5", "abc", "2026/13/45"); // 오류 3건
 
-		byte[] invalid = xlsx(cells, texts, wrong);
+		byte[] invalid = xlsx(cellsTextVo, textsTextVo, wrongTextVo);
 		ExcelValidationException ex = assertThrows(ExcelValidationException.class,
 			() -> ExcelUtils.read(new ByteArrayInputStream(invalid), TypedVo.class, MAX_ROWS, validator));
 		assertEquals(List.of("4|수량|정수로 입력해야 합니다.", "4|금액|숫자로 입력해야 합니다.", "4|일자|날짜(yyyy-mm-dd)로 입력해야 합니다."),
 			ex.getErrors().stream().map(ExcelUtilsReadTest::text).toList());
 
-		List<ExcelRow<TypedVo>> rows = ExcelUtils.read(new ByteArrayInputStream(xlsx(cells, texts)), TypedVo.class,
-			MAX_ROWS, validator);
+		List<ExcelRow<TypedVo>> rows = ExcelUtils.read(new ByteArrayInputStream(xlsx(cellsTextVo, textsTextVo)),
+			TypedVo.class, MAX_ROWS, validator);
 		assertEquals(3, rows.get(0).data().count);
 		assertEquals(0, new BigDecimal("1234.5").compareTo(rows.get(0).data().amount));
 		assertEquals(LocalDate.of(2026, 11, 11), rows.get(0).data().day);

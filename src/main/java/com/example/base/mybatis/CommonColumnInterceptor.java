@@ -44,6 +44,7 @@ import com.example.base.utils.SessionUtils;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
  * </pre>
  */
 @Component
@@ -75,9 +76,9 @@ public class CommonColumnInterceptor implements Interceptor {
 		if (parameter == null || !visited.add(parameter)) {
 			return;
 		}
-		if (parameter instanceof BaseVo vo) {
-			vo.setCreatedBy(userId);
-			vo.setUpdatedBy(userId);
+		if (parameter instanceof BaseVo baseVo) {
+			baseVo.setCreatedBy(userId);
+			baseVo.setUpdatedBy(userId);
 		} else if (parameter instanceof MapperMethod.ParamMap<?> paramMap) {
 			// 같은 값이 param1 / 이름 / collection / list 등 여러 키로 들어 있으므로 visited 로 한 번만 처리한다.
 			paramMap.values().forEach(value -> fill(value, userId, visited));

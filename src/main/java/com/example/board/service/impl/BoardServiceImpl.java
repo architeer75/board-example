@@ -55,6 +55,7 @@ import lombok.extern.slf4j.Slf4j;
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
  * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
+ * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
  * </pre>
  */
 @Slf4j
@@ -200,9 +201,9 @@ public class BoardServiceImpl implements BoardService {
 
 	private static void addWithReplies(List<BoardPostVo> rows, List<BoardPostVo> parents,
 		Map<Long, List<BoardPostVo>> replies) {
-		for (BoardPostVo parent : parents) {
-			rows.add(parent);
-			rows.addAll(replies.getOrDefault(parent.getPostId(), List.of()));
+		for (BoardPostVo boardPostVo : parents) {
+			rows.add(boardPostVo);
+			rows.addAll(replies.getOrDefault(boardPostVo.getPostId(), List.of()));
 		}
 	}
 
@@ -214,13 +215,13 @@ public class BoardServiceImpl implements BoardService {
 	@Override
 	@Transactional
 	public BoardPostVo getPost(Long postId) {
-		BoardPostVo post = requirePost(postId);
+		BoardPostVo boardPostVo = requirePost(postId);
 		// 비밀글을 볼 수 없는 사용자는 조회수를 올리지 않고 403 SECRET_POST_LOCKED (화면은 비밀번호 입력 화면으로 간다)
-		checkReadable(post);
-		post.setFiles(boardMapper.selectFilesByPost(postId));
+		checkReadable(boardPostVo);
+		boardPostVo.setFiles(boardMapper.selectFilesByPost(postId));
 		boardMapper.updatePostViewCnt(postId);
-		post.setViewCnt(post.getViewCnt() + 1);
-		return post;
+		boardPostVo.setViewCnt(boardPostVo.getViewCnt() + 1);
+		return boardPostVo;
 	}
 
 	/**
@@ -247,10 +248,10 @@ public class BoardServiceImpl implements BoardService {
 		List<BoardFileVo> stored = new ArrayList<>();
 		fileStorage.deleteOnRollback(stored);
 		for (MultipartFile upload : uploads) {
-			BoardFileVo file = fileStorage.store(upload);
-			stored.add(file);
-			file.setPostId(boardPostVo.getPostId());
-			boardMapper.insertFile(file);
+			BoardFileVo boardFileVo = fileStorage.store(upload);
+			stored.add(boardFileVo);
+			boardFileVo.setPostId(boardPostVo.getPostId());
+			boardMapper.insertFile(boardFileVo);
 		}
 		return requirePostWithFiles(boardPostVo.getPostId());
 	}
@@ -260,13 +261,14 @@ public class BoardServiceImpl implements BoardService {
 	public BoardPostVo updatePost(Long postId, BoardPostVo boardPostVo) {
 		checkOwner(requirePostWriter(postId));
 		if (Boolean.TRUE.equals(boardPostVo.getPinned())) {
-			BoardPostVo ref = boardMapper.selectPostRef(postId);
-			checkPinned(boardPostVo, postId, ref != null && ref.getParentPostId() != null);
+			BoardPostVo refBoardPostVo = boardMapper.selectPostRef(postId);
+			checkPinned(boardPostVo, postId, refBoardPostVo != null && refBoardPostVo.getParentPostId() != null);
 		}
 		if (Boolean.TRUE.equals(boardPostVo.getSecret()) && StringUtils.isBlank(boardPostVo.getSecretPassword())) {
 			// 비밀번호를 비우면 기존 비밀번호를 쓰므로, 이미 비밀글이어야 한다.
-			BoardPostVo access = boardMapper.selectPostAccess(postId);
-			prepareSecretPassword(boardPostVo, access != null && Boolean.TRUE.equals(access.getSecret()));
+			BoardPostVo accessBoardPostVo = boardMapper.selectPostAccess(postId);
+			prepareSecretPassword(boardPostVo,
+				accessBoardPostVo != null && Boolean.TRUE.equals(accessBoardPostVo.getSecret()));
 		} else {
 			prepareSecretPassword(boardPostVo, false);
 		}
@@ -326,26 +328,26 @@ public class BoardServiceImpl implements BoardService {
 	@Override
 	@Transactional(readOnly = true)
 	public BoardFileVo getFile(Long postId, Long fileId) {
-		BoardFileVo file = boardMapper.selectFile(fileId);
-		if (file == null || !postId.equals(file.getPostId())) {
+		BoardFileVo boardFileVo = boardMapper.selectFile(fileId);
+		if (boardFileVo == null || !postId.equals(boardFileVo.getPostId())) {
 			throw new BusinessException(ErrorCode.FILE_NOT_FOUND);
 		}
 		// 비밀글의 첨부 파일도 본문과 같이 볼 수 있는 사용자만 받는다.
 		requireReadablePost(postId);
-		return file;
+		return boardFileVo;
 	}
 
 	@Override
 	@Transactional(readOnly = true)
 	public void verifySecretPassword(Long postId, String password) {
-		BoardPostVo post = boardMapper.selectPostAccess(postId);
-		if (post == null) {
+		BoardPostVo boardPostVo = boardMapper.selectPostAccess(postId);
+		if (boardPostVo == null) {
 			throw new BusinessException(ErrorCode.POST_NOT_FOUND);
 		}
-		if (canReadWithoutPassword(post)) {
+		if (canReadWithoutPassword(boardPostVo)) {
 			return;
 		}
-		if (StringUtils.isBlank(password) || !passwordEncoder.matches(password, post.getSecretPassword())) {
+		if (StringUtils.isBlank(password) || !passwordEncoder.matches(password, boardPostVo.getSecretPassword())) {
 			log.info("비밀글 비밀번호 불일치 [postId={}] (userId={})", postId, SessionUtils.getUserId().orElse(null));
 			throw new BusinessException(ErrorCode.SECRET_PASSWORD_MISMATCH);
 		}
@@ -371,18 +373,18 @@ public class BoardServiceImpl implements BoardService {
 		int depth = 1;
 		String parentPath = null;
 		if (boardCommentVo.getParentId() != null) {
-			BoardCommentVo parent = boardMapper.selectComment(boardCommentVo.getParentId());
-			if (parent == null) {
+			BoardCommentVo parentBoardCommentVo = boardMapper.selectComment(boardCommentVo.getParentId());
+			if (parentBoardCommentVo == null) {
 				throw new BusinessException(ErrorCode.COMMENT_NOT_FOUND);
 			}
-			if (!postId.equals(parent.getPostId())) {
+			if (!postId.equals(parentBoardCommentVo.getPostId())) {
 				throw new BusinessException(ErrorCode.PARENT_COMMENT_MISMATCH);
 			}
-			depth = parent.getDepth() + 1;
+			depth = parentBoardCommentVo.getDepth() + 1;
 			if (depth > MAX_COMMENT_DEPTH) {
 				throw new BusinessException(ErrorCode.COMMENT_DEPTH_EXCEEDED, MAX_COMMENT_DEPTH);
 			}
-			parentPath = parent.getSortPath();
+			parentPath = parentBoardCommentVo.getSortPath();
 		}
 
 		boardCommentVo.setPostId(postId);
@@ -410,14 +412,14 @@ public class BoardServiceImpl implements BoardService {
 	@Override
 	@Transactional
 	public void deleteComment(Long postId, Long commentId) {
-		BoardCommentVo comment = requireComment(postId, commentId);
-		checkOwner(comment.getCreatedBy());
+		BoardCommentVo boardCommentVo = requireComment(postId, commentId);
+		checkOwner(boardCommentVo.getCreatedBy());
 		if (boardMapper.existsReply(commentId)) {
 			// 일반 사용자는 하위 댓글이 있는 댓글을 지울 수 없다. 관리자는 하위 댓글까지 함께 지운다.
 			if (!SessionUtils.isAdmin()) {
 				throw new BusinessException(ErrorCode.COMMENT_HAS_REPLIES);
 			}
-			int deleted = boardMapper.deleteCommentTree(postId, comment.getSortPath());
+			int deleted = boardMapper.deleteCommentTree(postId, boardCommentVo.getSortPath());
 			log.info("관리자 댓글 삭제 [commentId={}] 하위 댓글 포함 {}건 삭제 (userId={})",
 				commentId, deleted, SessionUtils.getUserId().orElse(null));
 			return;
@@ -439,15 +441,15 @@ public class BoardServiceImpl implements BoardService {
 	 * 관리자가 수정하면 UPDATED_BY 는 관리자 ID 로 남는다. (CommonColumnInterceptor)
 	 */
 	private void checkOwner(String createdBy) {
-		UserSessionVo session = SessionUtils.getUserSession().orElse(null);
-		if (session == null) {
+		UserSessionVo userSessionVo = SessionUtils.getUserSession().orElse(null);
+		if (userSessionVo == null) {
 			throw new BusinessException(ErrorCode.NOT_OWNER);
 		}
-		if (session.isAdmin()) {
+		if (userSessionVo.isAdmin()) {
 			return;
 		}
 		// 사용자 ID 는 DB 에서 대소문자 구분 없이 같은 값이다. (ascii_general_ci)
-		if (!session.getUserId().equalsIgnoreCase(createdBy)) {
+		if (!userSessionVo.getUserId().equalsIgnoreCase(createdBy)) {
 			throw new BusinessException(ErrorCode.NOT_OWNER);
 		}
 	}
@@ -458,14 +460,14 @@ public class BoardServiceImpl implements BoardService {
 	 * 붙박이글(공지)에는 관리자도 답글을 달 수 없다. (400 REPLY_TO_PINNED_NOT_ALLOWED)
 	 */
 	private void checkReplyParent(BoardPostVo boardPostVo) {
-		BoardPostVo parent = boardMapper.selectPostRef(boardPostVo.getParentPostId());
-		if (parent == null) {
+		BoardPostVo parentBoardPostVo = boardMapper.selectPostRef(boardPostVo.getParentPostId());
+		if (parentBoardPostVo == null) {
 			throw new BusinessException(ErrorCode.POST_NOT_FOUND);
 		}
-		if (parent.getParentPostId() != null) {
+		if (parentBoardPostVo.getParentPostId() != null) {
 			throw new BusinessException(ErrorCode.REPLY_TO_REPLY_NOT_ALLOWED);
 		}
-		if (Boolean.TRUE.equals(parent.getPinned())) {
+		if (Boolean.TRUE.equals(parentBoardPostVo.getPinned())) {
 			throw new BusinessException(ErrorCode.REPLY_TO_PINNED_NOT_ALLOWED);
 		}
 	}
@@ -550,11 +552,11 @@ public class BoardServiceImpl implements BoardService {
 
 	/** 게시글이 있고(404 POST_NOT_FOUND) 볼 수 있는지(403 SECRET_POST_LOCKED) 확인한다. 댓글·첨부 파일에서 쓴다. */
 	private void requireReadablePost(Long postId) {
-		BoardPostVo post = boardMapper.selectPostAccess(postId);
-		if (post == null) {
+		BoardPostVo boardPostVo = boardMapper.selectPostAccess(postId);
+		if (boardPostVo == null) {
 			throw new BusinessException(ErrorCode.POST_NOT_FOUND);
 		}
-		checkReadable(post);
+		checkReadable(boardPostVo);
 	}
 
 	/** multipart 한도와 별개로 서비스에서도 board.file.max-size 를 강제한다. */
@@ -565,11 +567,11 @@ public class BoardServiceImpl implements BoardService {
 	}
 
 	private BoardPostVo requirePost(Long postId) {
-		BoardPostVo post = boardMapper.selectPost(postId);
-		if (post == null) {
+		BoardPostVo boardPostVo = boardMapper.selectPost(postId);
+		if (boardPostVo == null) {
 			throw new BusinessException(ErrorCode.POST_NOT_FOUND);
 		}
-		return post;
+		return boardPostVo;
 	}
 
 	/** 게시글이 있는지 확인하고 작성자 ID 를 돌려준다. (본문·댓글 수를 읽지 않는다) 없으면 404 POST_NOT_FOUND */
@@ -582,16 +584,16 @@ public class BoardServiceImpl implements BoardService {
 	}
 
 	private BoardPostVo requirePostWithFiles(Long postId) {
-		BoardPostVo post = requirePost(postId);
-		post.setFiles(boardMapper.selectFilesByPost(postId));
-		return post;
+		BoardPostVo boardPostVo = requirePost(postId);
+		boardPostVo.setFiles(boardMapper.selectFilesByPost(postId));
+		return boardPostVo;
 	}
 
 	private BoardCommentVo requireComment(Long postId, Long commentId) {
-		BoardCommentVo comment = boardMapper.selectComment(commentId);
-		if (comment == null || !postId.equals(comment.getPostId())) {
+		BoardCommentVo boardCommentVo = boardMapper.selectComment(commentId);
+		if (boardCommentVo == null || !postId.equals(boardCommentVo.getPostId())) {
 			throw new BusinessException(ErrorCode.COMMENT_NOT_FOUND);
 		}
-		return comment;
+		return boardCommentVo;
 	}
 }
