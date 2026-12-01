@@ -66,7 +66,10 @@ Maven 으로도 같은 결과물을 만들 수 있다 (`pom.xml`, Maven Wrapper 
   같은 범위에 같은 타입 변수가 여럿이면 역할을 앞에 붙여 구분한다. (예: `BoardPostVo boardPostVo` 와 `BoardPostVo parentBoardPostVo`)
   `HttpServletRequest request`, `MultipartFile file` 처럼 누구나 아는 공통 클래스는 대상이 아니다.
   매퍼 XML 은 단일 파라미터의 속성 이름(`#{keyword}`)으로 값을 읽으므로 파라미터 이름을 바꿔도 SQL 은 그대로다.
-  Checkstyle `[vo-variable-name]` 이 검사한다. (`rule-config/naver-checkstyle-rules.xml`, 타입과 이름을 한 줄에 써야 검사된다)
+  Checkstyle `[vo-variable-name]` 이 검사한다.
+- 비밀번호·토큰 해시·파일 내용처럼 로그에 남기면 안 되는 필드는 필드 위에 `@ToString.Exclude` 를 붙인다.
+  클래스의 `@ToString(exclude = "...")` 는 쓰지 않는다. 필드 이름을 문자열로 적어서 이름을 바꿔도 컴파일 오류가 나지 않고
+  (Lombok 경고만 난다), 필드를 볼 때 로그에서 빠진다는 사실이 보이지 않는다. (`rule-config/naver-checkstyle-rules.xml`, 타입과 이름을 한 줄에 써야 검사된다)
 
 - 규칙 파일: `rule-config/`
   - `naver-checkstyle-rules.xml`, `naver-checkstyle-suppressions.xml` : Checkstyle 규칙 (테스트 소스는 한글 메서드명 허용)

@@ -24,12 +24,13 @@ import lombok.ToString;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.12.01        iwlee               toString 제외 필드를 필드의 @ToString.Exclude 로 표시
  * </pre>
  */
 @Getter
 @Setter
 @NoArgsConstructor
-@ToString(exclude = {"tokenHash", "prevTokenHash"})
+@ToString
 public class LoginTokenVo {
 
 	/** 토큰 시리즈 (쿠키 앞부분, 발급할 때 정하고 바뀌지 않는다) */
@@ -38,9 +39,11 @@ public class LoginTokenVo {
 	private String userId;
 
 	/** 현재 토큰의 SHA-256 해시 (16진수 64자) */
+	@ToString.Exclude
 	private String tokenHash;
 
 	/** 직전 토큰의 SHA-256 해시 (바꾼 직후 동시에 온 요청을 위해 잠깐 받는다) */
+	@ToString.Exclude
 	private String prevTokenHash;
 
 	/** 토큰을 마지막으로 바꾼 일시 */

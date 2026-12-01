@@ -36,12 +36,13 @@ import lombok.ToString;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.12.01        iwlee               toString 제외 필드를 필드의 @ToString.Exclude 로 표시
  * </pre>
  */
 @Getter
 @Setter
 @NoArgsConstructor
-@ToString(exclude = {"password", "passwordConfirm", "photo"})
+@ToString
 @Schema(description = "회원 가입 요청")
 public class UserSignupVo {
 
@@ -58,10 +59,12 @@ public class UserSignupVo {
 	@NotBlank
 	@Pattern(regexp = PASSWORD_PATTERN, message = "{valid.password.pattern}")
 	@Schema(description = "비밀번호 (공백 없이 8~100자, 영문과 숫자 포함)", example = "board1234")
+	@ToString.Exclude
 	private String password;
 
 	@NotBlank
 	@Schema(description = "비밀번호 확인 (password 와 같아야 한다)", example = "board1234")
+	@ToString.Exclude
 	private String passwordConfirm;
 
 	@NotBlank
@@ -102,6 +105,7 @@ public class UserSignupVo {
 	 */
 	@JsonIgnore
 	@Schema(hidden = true)
+	@ToString.Exclude
 	private byte[] photo;
 
 	/** 생략하거나 USER 만 가능하다. ADMIN 은 가입할 수 없다. */

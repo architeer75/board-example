@@ -39,12 +39,13 @@ import lombok.ToString;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.12.01        iwlee               toString 제외 필드를 필드의 @ToString.Exclude 로 표시
  * </pre>
  */
 @Getter
 @Setter
 @NoArgsConstructor
-@ToString(callSuper = true, exclude = {"currentPassword", "password", "passwordConfirm"})
+@ToString(callSuper = true)
 @Schema(description = "개인정보 수정 요청 (로그인한 본인)")
 public class MyInfoUpdateVo extends BaseVo {
 
@@ -73,14 +74,17 @@ public class MyInfoUpdateVo extends BaseVo {
 	private String addressDetail;
 
 	@Schema(description = "현재 비밀번호 (새 비밀번호를 정할 때만 필요)", example = "1")
+	@ToString.Exclude
 	private String currentPassword;
 
 	/** null 이면 검사하지 않으므로 비밀번호를 바꾸지 않을 때는 생략하거나 비운다. (setPassword 가 빈 값을 null 로 바꾼다) */
 	@Pattern(regexp = UserSignupVo.PASSWORD_PATTERN, message = "{valid.password.pattern}")
 	@Schema(description = "새 비밀번호 (공백 없이 8~100자, 영문과 숫자 포함, 비우면 바꾸지 않는다)", example = "board1234")
+	@ToString.Exclude
 	private String password;
 
 	@Schema(description = "새 비밀번호 확인 (password 와 같아야 한다)", example = "board1234")
+	@ToString.Exclude
 	private String passwordConfirm;
 
 	/** 우편번호 (서버가 roadAddrMgtNo 로 채운다) */

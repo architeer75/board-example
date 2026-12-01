@@ -20,12 +20,13 @@ import lombok.ToString;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.12.01        iwlee               toString 제외 필드를 필드의 @ToString.Exclude 로 표시
  * </pre>
  */
 @Getter
 @Setter
 @NoArgsConstructor
-@ToString(exclude = "password")
+@ToString
 public class LoginUserVo {
 
 	public static final String STATUS_ACTIVE = "ACTIVE";
@@ -33,6 +34,7 @@ public class LoginUserVo {
 	/** 사용자 ID = 로그인 ID (DB 에 저장된 대소문자 그대로) */
 	private String userId;
 	/** 비밀번호 해시 ({bcrypt}...) */
+	@ToString.Exclude
 	private String password;
 	private String userName;
 	private String email;

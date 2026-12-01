@@ -24,11 +24,12 @@ import lombok.ToString;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.12.01        iwlee               toString 제외 필드를 필드의 @ToString.Exclude 로 표시
  * </pre>
  */
 @Getter
 @Setter
-@ToString(exclude = "password")
+@ToString
 @NoArgsConstructor
 @Schema(description = "비밀글 비밀번호 확인 요청")
 public class BoardSecretVerifyVo {
@@ -36,5 +37,6 @@ public class BoardSecretVerifyVo {
 	@NotBlank
 	@Pattern(regexp = "^\\d{4}$", message = "{valid.secret.password}")
 	@Schema(description = "비밀글 비밀번호 (숫자 네 자리)", example = "1234")
+	@ToString.Exclude
 	private String password;
 }

@@ -31,11 +31,12 @@ import lombok.ToString;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.12.01        iwlee               toString 제외 필드를 필드의 @ToString.Exclude 로 표시
  * </pre>
  */
 @Getter
 @Setter
-@ToString(callSuper = true, exclude = "secretPassword")
+@ToString(callSuper = true)
 @NoArgsConstructor
 @Schema(description = "게시글")
 public class BoardPostVo extends BaseVo {
@@ -102,6 +103,7 @@ public class BoardPostVo extends BaseVo {
 	@Pattern(regexp = "^\\d{4}$", message = "{valid.secret.password}")
 	@Schema(description = "비밀글 비밀번호 (숫자 네 자리, 요청 전용)", example = "1234",
 		accessMode = Schema.AccessMode.WRITE_ONLY)
+	@ToString.Exclude
 	private String secretPassword;
 
 	/** 답글이면 원글 작성자 ID (원글 작성자는 비밀 답글을 비밀번호 없이 본다. 내부 판단용, 응답에 넣지 않는다) */

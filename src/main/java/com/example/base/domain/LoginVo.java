@@ -22,12 +22,13 @@ import lombok.ToString;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.12.01        iwlee               toString 제외 필드를 필드의 @ToString.Exclude 로 표시
  * </pre>
  */
 @Getter
 @Setter
 @NoArgsConstructor
-@ToString(exclude = "password")
+@ToString
 @Schema(description = "로그인 요청")
 public class LoginVo {
 
@@ -39,6 +40,7 @@ public class LoginVo {
 	@NotBlank
 	@Size(max = 100, message = "{valid.size.max}")
 	@Schema(description = "비밀번호", example = "1")
+	@ToString.Exclude
 	private String password;
 
 	/** 관리자 로그인(어드민)은 이 값을 무시한다. (관리자 화면은 자동 로그인하지 않는다) */
