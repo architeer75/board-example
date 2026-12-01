@@ -411,7 +411,7 @@ The following rules in the Naver coding convention cannot be checked by this con
 			board : 이름 규칙
 			  [vo-variable-name] 타입이 XxxVo 인 파라미터(메서드·생성자·람다·레코드 컴포넌트)와 지역 변수(향상된 for, instanceof 패턴 포함)는
 			    타입 이름의 첫 글자만 소문자로 바꾼 xxxVo 로 쓴다.
-			    예) LoginVo loginVo, BoardSearchVo boardSearchVo, PagingVo&lt;BoardPostVo&gt; pagingVo, UserSessionVo userSessionVo = ...
+			    예) LoginRequestVo loginRequestVo, BoardSearchVo boardSearchVo, PagingVo&lt;BoardPostVo&gt; pagingVo, UserSessionVo userSessionVo = ...
 			    같은 범위에 같은 타입 변수가 여럿이면 역할을 앞에 붙여 구분한다. 예) BoardPostVo boardPostVo, BoardPostVo parentBoardPostVo
 			    HttpServletRequest request 처럼 누구나 아는 공통 클래스는 대상이 아니다. (이름이 Vo 로 끝나는 타입만 검사한다)
 			  정규식 : 이름이 (?i:\1)\2(xxxVo) 이거나 [a-z]\w*\1\2(역할 + XxxVo) 가 아니면 걸린다.
@@ -421,7 +421,7 @@ The following rules in the Naver coding convention cannot be checked by this con
 		<module name="RegexpSinglelineJava">
 			<property name="id" value="voVariableName"/>
 			<property name="format" value="\b([A-Z])(\w*Vo)(?:&lt;[^()]*?&gt;)?\s+(?!(?i:\1)\2\b|[a-z]\w*\1\2\b)[a-z]\w*\s*[,)=;:]"/>
-			<property name="message" value="[vo-variable-name] XxxVo 타입 파라미터·지역 변수의 이름은 xxxVo(같은 타입이 여럿이면 역할 + XxxVo)로 쓴다. (예: LoginVo loginVo)"/>
+			<property name="message" value="[vo-variable-name] XxxVo 타입 파라미터·지역 변수의 이름은 xxxVo(같은 타입이 여럿이면 역할 + XxxVo)로 쓴다. (예: LoginRequestVo loginRequestVo)"/>
 			<property name="ignoreComments" value="true"/>
 		</module>
 

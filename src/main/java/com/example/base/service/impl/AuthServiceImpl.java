@@ -7,8 +7,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.example.base.domain.LoginRequestVo;
 import com.example.base.domain.LoginUserVo;
-import com.example.base.domain.LoginVo;
 import com.example.base.domain.UserSessionVo;
 import com.example.base.exception.BusinessException;
 import com.example.base.exception.ErrorCode;
@@ -42,6 +42,7 @@ import lombok.extern.slf4j.Slf4j;
  * 2026.11.28        iwlee               최초 생성
  * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
+ * 2026.12.01        iwlee               LoginVo → LoginRequestVo 이름 변경
  * </pre>
  */
 @Slf4j
@@ -55,14 +56,14 @@ public class AuthServiceImpl implements AuthService {
 
 	@Override
 	@Transactional(noRollbackFor = BusinessException.class)
-	public UserSessionVo login(LoginVo loginVo, String clientIp) {
-		return authenticate(loginVo, clientIp, false);
+	public UserSessionVo login(LoginRequestVo loginRequestVo, String clientIp) {
+		return authenticate(loginRequestVo, clientIp, false);
 	}
 
 	@Override
 	@Transactional(noRollbackFor = BusinessException.class)
-	public UserSessionVo adminLogin(LoginVo loginVo, String clientIp) {
-		return authenticate(loginVo, clientIp, true);
+	public UserSessionVo adminLogin(LoginRequestVo loginRequestVo, String clientIp) {
+		return authenticate(loginRequestVo, clientIp, true);
 	}
 
 	/**
@@ -70,14 +71,14 @@ public class AuthServiceImpl implements AuthService {
 	 *
 	 * @param adminOnly true 면 관리자(USER_ROLE = ADMIN)만 로그인할 수 있다.
 	 */
-	private UserSessionVo authenticate(LoginVo loginVo, String clientIp, boolean adminOnly) {
-		LoginUserVo loginUserVo = authMapper.selectLoginUser(StringUtils.trim(loginVo.getUserId()));
+	private UserSessionVo authenticate(LoginRequestVo loginRequestVo, String clientIp, boolean adminOnly) {
+		LoginUserVo loginUserVo = authMapper.selectLoginUser(StringUtils.trim(loginRequestVo.getUserId()));
 
 		if (loginUserVo == null || loginUserVo.getPassword() == null) {
-			log.info("로그인 실패 [{}] 없는 사용자 또는 비밀번호 미설정", loginVo.getUserId());
+			log.info("로그인 실패 [{}] 없는 사용자 또는 비밀번호 미설정", loginRequestVo.getUserId());
 			throw new BusinessException(ErrorCode.LOGIN_FAILED);
 		}
-		if (!passwordEncoder.matches(loginVo.getPassword(), loginUserVo.getPassword())) {
+		if (!passwordEncoder.matches(loginRequestVo.getPassword(), loginUserVo.getPassword())) {
 			int maxLoginFail = authProperties.maxLoginFail();
 			int failCnt = (loginUserVo.getLoginFailCnt() == null ? 0 : loginUserVo.getLoginFailCnt()) + 1;
 			authMapper.updateLoginFail(loginUserVo.getUserId(), maxLoginFail);

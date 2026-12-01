@@ -15,8 +15,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import com.example.base.domain.LoginRequestVo;
 import com.example.base.domain.LoginUserVo;
-import com.example.base.domain.LoginVo;
 import com.example.base.domain.UserSessionVo;
 import com.example.base.exception.BusinessException;
 import com.example.base.exception.ErrorCode;
@@ -38,6 +38,7 @@ import com.example.base.properties.BoardAuthProperties;
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
  * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
+ * 2026.12.01        iwlee               LoginVo → LoginRequestVo 이름 변경
  * </pre>
  */
 @ExtendWith(MockitoExtension.class)
@@ -68,11 +69,11 @@ class AuthServiceImplTest {
 		return loginUserVo;
 	}
 
-	private static LoginVo login(String userId, String password) {
-		LoginVo loginVo = new LoginVo();
-		loginVo.setUserId(userId);
-		loginVo.setPassword(password);
-		return loginVo;
+	private static LoginRequestVo login(String userId, String password) {
+		LoginRequestVo loginRequestVo = new LoginRequestVo();
+		loginRequestVo.setUserId(userId);
+		loginRequestVo.setPassword(password);
+		return loginRequestVo;
 	}
 
 	@Test

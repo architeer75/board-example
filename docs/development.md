@@ -62,7 +62,7 @@ Maven 으로도 같은 결과물을 만들 수 있다 (`pom.xml`, Maven Wrapper 
 주요 규칙은 탭 들여쓰기(4칸), 한 줄 최대 120자, LF 줄바꿈, 파일 끝 개행, `*` import 금지, import 그룹 순서(static → java → javax → org → net → com → 기타 → com.nhncorp → com.navercorp → com.naver)다.
 
 - 프로젝트 추가 규칙 : 타입이 `XxxVo` 인 파라미터(메서드·생성자·람다·레코드 컴포넌트)와 지역 변수(향상된 for, instanceof 패턴 포함)는
-  타입 이름의 첫 글자만 소문자로 바꾼 `xxxVo` 로 쓴다. (예: `LoginVo loginVo`, `BoardSearchVo boardSearchVo`, `UserSessionVo userSessionVo = ...`)
+  타입 이름의 첫 글자만 소문자로 바꾼 `xxxVo` 로 쓴다. (예: `LoginRequestVo loginRequestVo`, `BoardSearchVo boardSearchVo`, `UserSessionVo userSessionVo = ...`)
   같은 범위에 같은 타입 변수가 여럿이면 역할을 앞에 붙여 구분한다. (예: `BoardPostVo boardPostVo` 와 `BoardPostVo parentBoardPostVo`)
   `HttpServletRequest request`, `MultipartFile file` 처럼 누구나 아는 공통 클래스는 대상이 아니다.
   매퍼 XML 은 단일 파라미터의 속성 이름(`#{keyword}`)으로 값을 읽으므로 파라미터 이름을 바꿔도 SQL 은 그대로다.

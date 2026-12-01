@@ -9,10 +9,11 @@ import lombok.Setter;
 import lombok.ToString;
 
 /**
- * LoginVo.java
+ * LoginRequestVo.java
  * @Description
  * <pre>
- *     로그인 요청 VO
+ *     로그인 요청 VO (로그인·관리자 로그인 API 의 요청 본문)
+ *     로그인한 사용자 정보(LoginUserVo), 세션 정보(UserSessionVo)와 헷갈리지 않도록 이름에 Request 를 붙인다.
  * </pre>
  * @Author iwlee
  * @Since 2026.11.28
@@ -23,6 +24,7 @@ import lombok.ToString;
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
  * 2026.12.01        iwlee               toString 제외 필드를 필드의 @ToString.Exclude 로 표시
+ * 2026.12.01        iwlee               LoginVo → LoginRequestVo 이름 변경
  * </pre>
  */
 @Getter
@@ -30,7 +32,7 @@ import lombok.ToString;
 @NoArgsConstructor
 @ToString
 @Schema(description = "로그인 요청")
-public class LoginVo {
+public class LoginRequestVo {
 
 	@NotBlank
 	@Size(max = 30, message = "{valid.size.max}")
