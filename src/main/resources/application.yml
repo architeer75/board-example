@@ -171,7 +171,7 @@ board:
 
 logging:
   file:
-    name: D:/ZIPDEV/logs/board-local.log
+    name: D:/ZIPDEV/logs/board-local
 
 management:
   endpoint:
@@ -222,7 +222,7 @@ board:
 
 logging:
   file:
-    name: /tmp/board/logs/board-dev.log
+    name: /tmp/board/logs/board-dev
 
 management:
   endpoint:
@@ -272,7 +272,7 @@ board:
 
 logging:
   file:
-    name: /app/board/logs/board-prod.log
+    name: /app/board/logs/board-prod
 
 # 운영은 API 문서를 공개하지 않는다. (공통 설정의 경로·정렬 값은 쓰이지 않는다)
 springdoc:
