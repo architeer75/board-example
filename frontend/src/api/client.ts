@@ -133,7 +133,7 @@ async function parseErrorBody(error: unknown): Promise<void> {
 export function toErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     if (!error.response) {
-      return '서버에 연결할 수 없습니다. 백엔드(8080)가 실행 중인지 확인하세요.';
+      return '서버에 연결할 수 없습니다. 백엔드가 실행 중인지 확인하세요.';
     }
     const body = error.response.data as ApiErrorBody | undefined;
     if (body?.message) {

@@ -309,7 +309,7 @@
          WHERE PINNED_YN = 'Y'
            AND DELETED_YN = 'N'
         <if test="excludePostId != null">
-           AND POST_ID &lt;&gt; #{excludePostId}
+           AND POST_ID != #{excludePostId}
         </if>
     </select>
 

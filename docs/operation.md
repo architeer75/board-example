@@ -77,6 +77,9 @@
   - 접속 정보 : local/dev 는 `board.datasource.{mysql|postgresql}.url/username/password` 중 사용 DB 의 것을 `spring.datasource` 가 가져다 쓴다.
     prod 도 같은 방식이다. (Jasypt `ENC(...)`, 드라이버는 URL 로 정해지므로 `driver-class-name` 을 적지 않는다)
     JDBC 드라이버는 URL 로 고른다. (`driver-class-name` 을 두지 않는다. local/dev 는 P6Spy 가 `jdbc:p6spy:` 뒤의 URL 로 실제 드라이버를 고른다)
+  - SQL 로그 : local/dev 는 P6Spy 가 파라미터를 바인딩한 SQL 을 로그에 남긴다. (`board.sql-log.enabled: true`)
+    `false` (또는 환경변수 `BOARD_SQL_LOG_ENABLED=false`) 로 바꾸면 찍지 않는다. (`SqlLogConfig`)
+    prod 는 `false` 이고, P6Spy 드라이버를 쓰지 않으며 `SqlLogConfig` 도 등록하지 않는다. (`@Profile("!prod")`)
 - 매퍼 인터페이스(Java)는 하나다. 같은 namespace·id 의 SQL 을 `sqlmap/mysql/{base,board}/*.xml` 과 `sqlmap/postgresql/{base,board}/*.xml` 에 따로 둔다.
   SQL 을 고치면 두 폴더를 함께 고친다. (MyBatis `databaseId` 로 한 파일에 섞지 않은 이유 : DB 별 SQL 을 파일 단위로 비교·검토하기 쉽고, 한쪽만 고친 것이 눈에 띈다)
 - PostgreSQL 접속 정보 (local/dev) : URL 은 `application.yml` 에 있고, 사용자·비밀번호는 환경변수 `BOARD_PG_USERNAME`(기본 `board`) / `BOARD_PG_PASSWORD` 로 준다.

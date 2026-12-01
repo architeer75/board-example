@@ -69,14 +69,14 @@ public final class CryptoUtils {
 	/**
 	 * 두 문자열을 고정 시간으로 비교한다. (내용과 관계없이 같은 시간이 걸린다. 길이가 다르면 바로 false)
 	 * {@code String.equals} 는 처음 다른 글자에서 멈추므로 응답 시간으로 값을 추측할 수 있다.
-	 * @param a 비교할 값 (null 이면 false)
-	 * @param b 비교할 값 (null 이면 false)
+	 * @param left 비교할 값 (null 이면 false)
+	 * @param right 비교할 값 (null 이면 false)
 	 * @return 둘 다 null 이 아니고 같으면 true
 	 */
-	public static boolean constantTimeEquals(String a, String b) {
-		if (a == null || b == null) {
+	public static boolean constantTimeEquals(String left, String right) {
+		if (left == null || right == null) {
 			return false;
 		}
-		return MessageDigest.isEqual(a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8));
+		return MessageDigest.isEqual(left.getBytes(StandardCharsets.UTF_8), right.getBytes(StandardCharsets.UTF_8));
 	}
 }

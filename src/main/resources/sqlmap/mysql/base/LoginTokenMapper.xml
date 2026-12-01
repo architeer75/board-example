@@ -76,9 +76,11 @@
     </delete>
 
     <delete id="deleteExpiredLoginTokens">
+        <![CDATA[
         DELETE FROM TB_BOARD_LOGIN_TOKEN
          WHERE USER_ID = #{userId}
-           AND EXPIRES_AT &lt; #{now}
+           AND EXPIRES_AT < #{now}
+        ]]>
     </delete>
 
 </mapper>

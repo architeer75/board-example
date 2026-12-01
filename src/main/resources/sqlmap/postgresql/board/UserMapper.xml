@@ -63,7 +63,7 @@
 
     <!-- 개인정보 수정 : 본인을 뺀 다른 사용자가 쓰는 이메일인지 (자기 이메일을 그대로 두면 중복이 아니다) -->
     <select id="existsEmailOfOthers" resultType="boolean">
-        SELECT EXISTS (SELECT 1 FROM TB_BOARD_USER WHERE EMAIL = CAST(#{email} AS CITEXT) AND USER_ID &lt;&gt; CAST(#{userId} AS CITEXT))
+        SELECT EXISTS (SELECT 1 FROM TB_BOARD_USER WHERE EMAIL = CAST(#{email} AS CITEXT) AND USER_ID != CAST(#{userId} AS CITEXT))
     </select>
 
     <!-- 개인정보 수정 : 현재 비밀번호 확인용 해시 ({bcrypt}...) -->

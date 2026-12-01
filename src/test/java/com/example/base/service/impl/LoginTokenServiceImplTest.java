@@ -97,7 +97,7 @@ class LoginTokenServiceImplTest {
 		ArgumentCaptor<LoginTokenVo> captor = ArgumentCaptor.forClass(LoginTokenVo.class);
 		verify(loginTokenMapper).insertLoginToken(captor.capture());
 		assertEquals(parts[0], captor.getValue().getSeries());
-		assertEquals(LoginTokenServiceImpl.hash(parts[1]), captor.getValue().getTokenHash());
+		assertEquals(CryptoUtils.sha256Hex(parts[1]), captor.getValue().getTokenHash());
 		assertNotEquals(parts[1], captor.getValue().getTokenHash());
 		assertTrue(captor.getValue().getExpiresAt().isAfter(LocalDateTime.now().plusDays(13)));
 	}
@@ -105,7 +105,7 @@ class LoginTokenServiceImplTest {
 	@Test
 	void 맞는_토큰이면_자동_로그인하고_토큰을_바꾼다() {
 		when(loginTokenMapper.selectLoginTokenForUpdate(SERIES))
-			.thenReturn(token(LoginTokenServiceImpl.hash(TOKEN), LocalDateTime.now().plusDays(1)));
+			.thenReturn(token(CryptoUtils.sha256Hex(TOKEN), LocalDateTime.now().plusDays(1)));
 		when(authMapper.selectLoginUser("bear83")).thenReturn(user("ADMIN", "ACTIVE"));
 
 		Optional<AutoLogin> result = loginTokenService.autoLogin(COOKIE, "127.0.0.1", "JUnit");
@@ -123,8 +123,8 @@ class LoginTokenServiceImplTest {
 
 	@Test
 	void 바꾼_직후에는_직전_토큰도_받지만_다시_바꾸지_않는다() {
-		LoginTokenVo loginTokenVo = token(LoginTokenServiceImpl.hash(NEWER_TOKEN), LocalDateTime.now().plusDays(1));
-		loginTokenVo.setPrevTokenHash(LoginTokenServiceImpl.hash(TOKEN));
+		LoginTokenVo loginTokenVo = token(CryptoUtils.sha256Hex(NEWER_TOKEN), LocalDateTime.now().plusDays(1));
+		loginTokenVo.setPrevTokenHash(CryptoUtils.sha256Hex(TOKEN));
 		loginTokenVo.setRotatedAt(LocalDateTime.now().minusSeconds(5));
 		when(loginTokenMapper.selectLoginTokenForUpdate(SERIES)).thenReturn(loginTokenVo);
 		when(authMapper.selectLoginUser("bear83")).thenReturn(user("USER", "ACTIVE"));
@@ -138,8 +138,8 @@ class LoginTokenServiceImplTest {
 
 	@Test
 	void 시리즈는_맞는데_토큰이_다르면_복제로_보고_사용자의_토큰을_모두_지운다() {
-		LoginTokenVo loginTokenVo = token(LoginTokenServiceImpl.hash(NEWER_TOKEN), LocalDateTime.now().plusDays(1));
-		loginTokenVo.setPrevTokenHash(LoginTokenServiceImpl.hash(TOKEN));
+		LoginTokenVo loginTokenVo = token(CryptoUtils.sha256Hex(NEWER_TOKEN), LocalDateTime.now().plusDays(1));
+		loginTokenVo.setPrevTokenHash(CryptoUtils.sha256Hex(TOKEN));
 		// 직전 토큰이지만 받아 주는 시간(30초)이 지났다.
 		loginTokenVo.setRotatedAt(LocalDateTime.now().minusMinutes(5));
 		when(loginTokenMapper.selectLoginTokenForUpdate(SERIES)).thenReturn(loginTokenVo);
@@ -152,7 +152,7 @@ class LoginTokenServiceImplTest {
 	@Test
 	void 만료된_토큰은_지우고_자동_로그인하지_않는다() {
 		when(loginTokenMapper.selectLoginTokenForUpdate(SERIES))
-			.thenReturn(token(LoginTokenServiceImpl.hash(TOKEN), LocalDateTime.now().minusMinutes(1)));
+			.thenReturn(token(CryptoUtils.sha256Hex(TOKEN), LocalDateTime.now().minusMinutes(1)));
 
 		assertTrue(loginTokenService.autoLogin(COOKIE, "127.0.0.1", "JUnit").isEmpty());
 		verify(loginTokenMapper).deleteLoginToken(SERIES);
@@ -161,7 +161,7 @@ class LoginTokenServiceImplTest {
 	@Test
 	void 잠긴_계정은_자동_로그인하지_않고_토큰을_모두_지운다() {
 		when(loginTokenMapper.selectLoginTokenForUpdate(SERIES))
-			.thenReturn(token(LoginTokenServiceImpl.hash(TOKEN), LocalDateTime.now().plusDays(1)));
+			.thenReturn(token(CryptoUtils.sha256Hex(TOKEN), LocalDateTime.now().plusDays(1)));
 		when(authMapper.selectLoginUser("bear83")).thenReturn(user("USER", "LOCKED"));
 
 		assertTrue(loginTokenService.autoLogin(COOKIE, "127.0.0.1", "JUnit").isEmpty());
@@ -179,7 +179,7 @@ class LoginTokenServiceImplTest {
 	@Test
 	void 다른_사용자의_쿠키는_관리자_로그인할_때_지운다() {
 		when(loginTokenMapper.selectLoginToken(SERIES))
-			.thenReturn(token(LoginTokenServiceImpl.hash(TOKEN), LocalDateTime.now().plusDays(1)));
+			.thenReturn(token(CryptoUtils.sha256Hex(TOKEN), LocalDateTime.now().plusDays(1)));
 
 		assertFalse(loginTokenService.revokeUnlessOwner(COOKIE, "BEAR83"));
 		assertTrue(loginTokenService.revokeUnlessOwner(COOKIE, "system"));

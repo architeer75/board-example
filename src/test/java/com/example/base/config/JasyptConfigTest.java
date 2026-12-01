@@ -55,8 +55,9 @@ class JasyptConfigTest {
 	void 환경변수에_키가_없으면_기동하지_않는다() {
 		StandardEnvironment environment = environment(null);
 
-		IllegalStateException e = assertThrows(IllegalStateException.class, () -> config.encryptor(environment));
-		assertTrue(e.getMessage().contains(PASSWORD_ENV));
+		IllegalStateException exception = assertThrows(IllegalStateException.class,
+			() -> config.encryptor(environment));
+		assertTrue(exception.getMessage().contains(PASSWORD_ENV));
 	}
 
 	@Test
@@ -66,10 +67,11 @@ class JasyptConfigTest {
 			new MapPropertySource(StandardEnvironment.SYSTEM_PROPERTIES_PROPERTY_SOURCE_NAME,
 				Map.of(PASSWORD_PROPERTY, "secret")));
 
-		IllegalStateException e = assertThrows(IllegalStateException.class, () -> config.encryptor(environment));
-		assertTrue(e.getMessage().contains(StandardEnvironment.SYSTEM_PROPERTIES_PROPERTY_SOURCE_NAME));
+		IllegalStateException exception = assertThrows(IllegalStateException.class,
+			() -> config.encryptor(environment));
+		assertTrue(exception.getMessage().contains(StandardEnvironment.SYSTEM_PROPERTIES_PROPERTY_SOURCE_NAME));
 		// 거절 메시지에 키 값을 남기지 않는다. (로그에 평문 키가 찍히지 않게)
-		assertFalse(e.getMessage().contains("secret"));
+		assertFalse(exception.getMessage().contains("secret"));
 	}
 
 	@Test

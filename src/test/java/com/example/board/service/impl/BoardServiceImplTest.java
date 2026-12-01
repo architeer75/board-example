@@ -406,8 +406,8 @@ class BoardServiceImplTest {
 		login(OWNER_ID, UserSessionVo.ROLE_ADMIN);
 		when(boardMapper.softDeletePosts(List.of(3L, 1L, 2L))).thenReturn(2); // 1건은 그사이 다른 사람이 삭제
 
-		BoardPostDeleteResultVo boardPostDeleteResultVo =
-			boardService.deletePosts(java.util.Arrays.asList(3L, 1L, 3L, null, 2L));
+		BoardPostDeleteResultVo boardPostDeleteResultVo = boardService
+			.deletePosts(java.util.Arrays.asList(3L, 1L, 3L, null, 2L));
 
 		assertEquals(new BoardPostDeleteResultVo(3, 2), boardPostDeleteResultVo);
 		verify(boardMapper, never()).existsCommentByPost(any());

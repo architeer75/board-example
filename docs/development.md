@@ -94,6 +94,22 @@ Maven 으로도 같은 결과물을 만들 수 있다 (`pom.xml`, Maven Wrapper 
     | `FileNameUtils` | 업로드 원본 이름 정리(`safeName`), 안전한 확장자(`extension`) |
     | `ExcelUtils` | 엑셀 다운로드·업로드·양식 (`@ExcelColumn`) |
 
+- 매퍼 XML 의 비교 연산자 (`sqlmap/{mysql,postgresql}/**/*.xml`)
+  - SQL 에 `&lt;` `&gt;` 같은 XML 이스케이프를 쓰지 않는다. 읽기 어렵고, SQL 도구에 그대로 붙여 실행할 수 없다.
+  - 같지 않음은 `<>` 대신 `!=` 를 쓴다. (MySQL·PostgreSQL 모두 지원, 이스케이프가 필요 없다)
+  - `<`, `<=` 가 들어가는 SQL 은 `<![CDATA[ ... ]]>` 로 감싼다. `>`, `>=` 는 XML 에서 그대로 써도 된다.
+  - CDATA 안의 `<if>`·`<where>`·`<foreach>` 는 태그가 아닌 글자로 처리되어 동작하지 않는다.
+    동적 SQL 태그가 있는 문장은 전체가 아니라 비교식만 감싼다. (예: `AND REG_DT <![CDATA[<]]> #{toDate}`)
+    `#{}`·`${}` 는 CDATA 안에서도 바인딩된다.
+
+        <delete id="deleteExpiredLoginTokens">
+            <![CDATA[
+            DELETE FROM TB_BOARD_LOGIN_TOKEN
+             WHERE USER_ID = #{userId}
+               AND EXPIRES_AT < #{now}
+            ]]>
+        </delete>
+
 - 규칙 파일: `rule-config/`
   - `naver-checkstyle-rules.xml`, `naver-checkstyle-suppressions.xml` : Checkstyle 규칙 (테스트 소스는 한글 메서드명 허용)
   - `naver-eclipse-formatter.xml` : Spotless 자동 포맷팅용 (IntelliJ 포맷터 결과와 맞추려고 4개 항목 조정, `board:` 주석 참고)

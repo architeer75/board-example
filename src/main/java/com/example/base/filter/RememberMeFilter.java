@@ -1,4 +1,4 @@
-package com.example.base.security;
+package com.example.base.filter;
 
 import java.io.IOException;
 import java.util.Optional;
@@ -8,6 +8,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.web.cors.CorsUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import com.example.base.security.RememberMeCookies;
 import com.example.base.service.LoginTokenService;
 import com.example.base.service.LoginTokenService.AutoLogin;
 import com.example.base.utils.SessionUtils;

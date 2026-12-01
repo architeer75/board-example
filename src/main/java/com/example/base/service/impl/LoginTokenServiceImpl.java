@@ -63,7 +63,6 @@ public class LoginTokenServiceImpl implements LoginTokenService {
 	/** User-Agent 저장 길이 (TB_BOARD_LOGIN_TOKEN.USER_AGENT) */
 	private static final int USER_AGENT_MAX = 500;
 
-
 	private final LoginTokenMapper loginTokenMapper;
 	private final AuthMapper authMapper;
 	private final BoardAuthProperties authProperties;

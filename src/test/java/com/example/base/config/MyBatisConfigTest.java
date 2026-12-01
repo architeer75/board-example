@@ -46,10 +46,10 @@ class MyBatisConfigTest {
 
 	@Test
 	void 매퍼_XML이_없으면_기동을_멈춘다() {
-		IllegalStateException e = assertThrows(IllegalStateException.class,
+		IllegalStateException exception = assertThrows(IllegalStateException.class,
 			() -> MyBatisConfig.findMappers(MyBatisConfig.mapperLocation("oracle")));
 
-		assertTrue(e.getMessage().contains("classpath:sqlmap/oracle/"), e.getMessage());
+		assertTrue(exception.getMessage().contains("classpath:sqlmap/oracle/"), exception.getMessage());
 	}
 
 	@Test

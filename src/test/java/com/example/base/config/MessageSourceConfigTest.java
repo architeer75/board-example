@@ -49,8 +49,8 @@ class MessageSourceConfigTest {
 	private static final Pattern KEY_RULE = Pattern.compile("[a-z]+(\\.[a-z]+){0,2}");
 
 	/** Bean Validation 표준 key (jakarta.validation.constraints.NotBlank.message 등). 이름을 정할 수 없으므로 규칙에서 뺀다 */
-	private static final Pattern BEAN_VALIDATION_KEY =
-		Pattern.compile("jakarta\\.validation\\.constraints\\.[A-Za-z]+\\.message");
+	private static final Pattern BEAN_VALIDATION_KEY = Pattern
+		.compile("jakarta\\.validation\\.constraints\\.[A-Za-z]+\\.message");
 
 	private static final List<String> LANGUAGES = List.of("en", "de", "fr", "zh", "ja");
 

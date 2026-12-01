@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration scan="true" scanPeriod="60 seconds">
 
-    <!-- 로그 파일 전체 경로 (application.yml 의 logging.file.name, 예: /logs001/example/board/board-dev.log) -->
+    <!-- 로그 파일 경로에서 확장자를 뺀 앞부분 (application.yml 의 logging.file.name, 예: /app/board/logs/board-prod)
+         실제 파일은 뒤에 날짜와 .log 를 붙인 일별 파일이다. (예: board-prod.20261129.log) -->
     <springProperty name="LOG_FILE" source="logging.file.name"/>
 
     <!-- Include Spring Boot defaults (provides basic configurations) -->
@@ -35,7 +36,8 @@
     <!-- 기동 시 INFO 로그는 숨기되, 복호화 실패 같은 오류는 보이도록 warn 으로 둔다. -->
     <logger name="com.ulisesbocchio.jasyptspringboot" level="warn"/>
 
-    <!-- SQL 로그 (p6spy, spy.properties 참고). prod 는 P6Spy 드라이버를 쓰지 않으며 root 도 warn 이다. -->
+    <!-- SQL 로그 (p6spy, spy.properties 참고). prod 는 P6Spy 드라이버를 쓰지 않으며 root 도 warn 이다.
+         application.yml 의 board.sql-log.enabled 가 false 이면 기동할 때 OFF 로 바꾼다. (SqlLogConfig) -->
     <logger name="p6spy" level="info"/>
 
     <appender name="fileAppender" class="ch.qos.logback.core.rolling.RollingFileAppender">
@@ -44,10 +46,10 @@
             <!-- 파일에는 색상(ANSI) 코드를 쓰지 않는다. -->
             <pattern>%date{HH:mm:ss.SSS} [%thread] [%X{traceId:--}] %-5level \(%file:%line\) %msg%n</pattern>
         </encoder>
-        <file>${LOG_FILE}</file>
+        <!-- file 태그를 두지 않으므로 지금 쓰는 파일도 날짜가 붙은 이름이다. 자정(서버 시간대)이 지나 처음 로그를 쓸 때 다음 날 파일로 넘어간다. -->
         <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
-            <!-- 예: board-dev.log.20261108 -->
-            <fileNamePattern>${LOG_FILE}.%d{yyyyMMdd}</fileNamePattern>
+            <!-- 예: board-prod.20261129.log, board-prod.20261130.log ... (60일이 지난 파일은 지운다) -->
+            <fileNamePattern>${LOG_FILE}.%d{yyyyMMdd}.log</fileNamePattern>
             <maxHistory>60</maxHistory>
         </rollingPolicy>
     </appender>
@@ -70,6 +72,9 @@
 
     <!-- ==================== PROD ENVIRONMENT ==================== -->
     <springProfile name="prod">
+        <!-- 기동/종료 메시지는 남긴다. ("Starting/Started BoardApplication", ApplicationLifecycleLogger, start.sh 가 Started 를 기다린다) -->
+        <logger name="com.example.BoardApplication" level="info"/>
+        <logger name="com.example.base.listener.ApplicationLifecycleLogger" level="info"/>
         <root level="warn">
             <appender-ref ref="CONSOLE"/>
             <appender-ref ref="fileAppender"/>

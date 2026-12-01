@@ -5,7 +5,7 @@
     <scripts>
       <script value="dev" />
     </scripts>
-    <node-interpreter value="$PROJECT_DIR$/../../bin/node-v26.13.0-win-x64/node.exe" />
+    <node-interpreter value="project" />
     <envs />
     <method v="2" />
   </configuration>

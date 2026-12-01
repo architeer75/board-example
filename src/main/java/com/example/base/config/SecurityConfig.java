@@ -21,9 +21,9 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.servlet.LocaleResolver;
 
+import com.example.base.filter.RememberMeFilter;
 import com.example.base.filter.TraceIdFilter;
 import com.example.base.interceptor.HttpInterceptor;
-import com.example.base.security.RememberMeFilter;
 import com.example.base.security.SessionAuthenticationEntryPoint;
 import com.example.base.security.UserSessionSecurityContextRepository;
 import com.example.base.service.LoginTokenService;
