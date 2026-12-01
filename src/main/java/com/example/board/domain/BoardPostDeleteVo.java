@@ -27,6 +27,7 @@ import lombok.ToString;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.12.01        iwlee               메시지 key 변경 (valid.list.notEmpty → valid.list.required)
  * </pre>
  */
 @Getter
@@ -39,7 +40,7 @@ public class BoardPostDeleteVo {
 	/** 한 번에 삭제할 수 있는 최대 건수 (목록 한 페이지 최대 100건 + 붙박이글 5건보다 넉넉하게) */
 	public static final int MAX_POST_IDS = 1000;
 
-	@NotEmpty(message = "{valid.list.notEmpty}")
+	@NotEmpty(message = "{valid.list.required}")
 	@Size(max = MAX_POST_IDS, message = "{valid.list.max}")
 	@ArraySchema(arraySchema = @Schema(description = "삭제할 게시글 ID 목록 (최대 1,000건)", example = "[101, 102, 103]"))
 	private List<@NotNull Long> postIds;

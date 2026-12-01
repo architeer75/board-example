@@ -3,12 +3,16 @@ package com.example.base.config;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.context.MessageSource;
@@ -25,6 +29,8 @@ import com.example.base.exception.ErrorCode;
  *       - 모든 언어 파일의 key 가 기본 파일(한국어)과 같은지
  *       - 모든 ErrorCode 의 메시지가 모든 언어에 있는지
  *       - 지원하지 않는 언어는 한국어로 응답하는지
+ *       - key 규칙 : 영문 소문자와 점(.)으로만, 세 단어 이하 (Bean Validation 표준 key 만 예외)
+ *       - ErrorCode 마다 key 가 다른지 (같은 key 를 두 오류가 나눠 쓰면 문구를 따로 고칠 수 없다)
  * </pre>
  * @Author iwlee
  * @Since 2026.11.28
@@ -34,9 +40,17 @@ import com.example.base.exception.ErrorCode;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.12.01        iwlee               key 규칙(소문자·점·세 단어 이하)과 ErrorCode key 중복 검사 추가
  * </pre>
  */
 class MessageSourceConfigTest {
+
+	/** key 규칙 : 영문 소문자 단어를 점으로 이어 최대 세 단어 (예: error.invalid.input) */
+	private static final Pattern KEY_RULE = Pattern.compile("[a-z]+(\\.[a-z]+){0,2}");
+
+	/** Bean Validation 표준 key (jakarta.validation.constraints.NotBlank.message 등). 이름을 정할 수 없으므로 규칙에서 뺀다 */
+	private static final Pattern BEAN_VALIDATION_KEY =
+		Pattern.compile("jakarta\\.validation\\.constraints\\.[A-Za-z]+\\.message");
 
 	private static final List<String> LANGUAGES = List.of("en", "de", "fr", "zh", "ja");
 
@@ -91,6 +105,31 @@ class MessageSourceConfigTest {
 				assertFalse(props.getProperty(key).contains("'"), lang + " " + key);
 			}
 		}
+	}
+
+	@Test
+	void 모든_key는_소문자와_점으로_세_단어_이하다() throws IOException {
+		for (String file : files()) {
+			for (String key : load(file).stringPropertyNames()) {
+				assertTrue(KEY_RULE.matcher(key).matches() || BEAN_VALIDATION_KEY.matcher(key).matches(),
+					file + " : " + key);
+			}
+		}
+	}
+
+	@Test
+	void ErrorCode마다_key가_다르고_규칙을_지킨다() {
+		Set<String> keys = new HashSet<>();
+		for (ErrorCode code : ErrorCode.values()) {
+			assertTrue(KEY_RULE.matcher(code.getMessageKey()).matches(), code.name());
+			assertTrue(keys.add(code.getMessageKey()), code.name() + " key 중복 : " + code.getMessageKey());
+		}
+	}
+
+	private static List<String> files() {
+		List<String> files = new ArrayList<>(List.of("message/messages.properties"));
+		LANGUAGES.forEach(lang -> files.add("message/messages_" + lang + ".properties"));
+		return files;
 	}
 
 	private static Properties load(String path) throws IOException {

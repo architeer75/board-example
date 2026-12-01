@@ -22,6 +22,7 @@ import org.springframework.util.unit.DataSize;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.12.01        iwlee               주석의 메시지 key 갱신
  * </pre>
  */
 @ConfigurationProperties(prefix = "board.user.photo")
@@ -29,7 +30,7 @@ public record BoardUserPhotoProperties(@DefaultValue("10MB") DataSize maxSize) {
 
 	/**
 	 * 사진 최대 크기를 사람이 읽는 표기로 만든다.
-	 * 크기 초과 오류 메시지(error.PHOTO_SIZE_EXCEEDED)의 {@code {0}} 에 넣는다.
+	 * 크기 초과 오류 메시지(error.photo.size)의 {@code {0}} 에 넣는다.
 	 * @return 크기 표기 (예: 10MB)
 	 */
 	public String maxSizeText() {

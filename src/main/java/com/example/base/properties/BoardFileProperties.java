@@ -25,6 +25,7 @@ import jakarta.validation.constraints.NotNull;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.12.01        iwlee               주석의 메시지 key 갱신
  * </pre>
  */
 @Validated
@@ -35,7 +36,7 @@ public record BoardFileProperties(
 
 	/**
 	 * 첨부 파일 최대 크기를 사람이 읽는 표기로 만든다.
-	 * 크기 초과 오류 메시지(error.FILE_SIZE_EXCEEDED)의 {@code {0}} 에 넣는다.
+	 * 크기 초과 오류 메시지(error.file.size)의 {@code {0}} 에 넣는다.
 	 * @return 크기 표기 (예: 10MB, 512KB, 100B)
 	 */
 	public String maxSizeText() {

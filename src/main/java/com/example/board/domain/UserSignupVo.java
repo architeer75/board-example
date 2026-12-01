@@ -37,6 +37,7 @@ import lombok.ToString;
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
  * 2026.12.01        iwlee               toString 제외 필드를 필드의 @ToString.Exclude 로 표시
+ * 2026.12.01        iwlee               메시지 key 변경 (valid.userId.pattern → valid.id.pattern)
  * </pre>
  */
 @Getter
@@ -52,7 +53,7 @@ public class UserSignupVo {
 	public static final String PASSWORD_PATTERN = "^(?=.*[A-Za-z])(?=.*[0-9])\\S{8,100}$";
 
 	@NotBlank
-	@Pattern(regexp = USER_ID_PATTERN, message = "{valid.userId.pattern}")
+	@Pattern(regexp = USER_ID_PATTERN, message = "{valid.id.pattern}")
 	@Schema(description = "사용자 ID = 로그인 ID (영문 소문자로 시작, 영문 소문자/숫자/._ 4~20자)", example = "happy_coder")
 	private String userId;
 

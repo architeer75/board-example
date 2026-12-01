@@ -326,7 +326,9 @@
 
 ## 다국어 메시지
 - 메시지 파일: `src/main/resources/message/messages.properties` (기본, 한국어), `messages_en/_de/_fr/_zh/_ja.properties`
-  - 오류 응답 `message` 는 `error.{ErrorCode 이름}` 키, 입력값 검증 메시지는 `jakarta.validation.constraints.*.message` / `valid.*` 키
+  - 오류 응답 `message` 는 `ErrorCode` 상수마다 정한 키(예: `POST_NOT_FOUND` → `error.post.missing`), 입력값 검증 메시지는 `jakarta.validation.constraints.*.message` / `valid.*` 키
+  - 키는 영문 소문자와 점(.)으로만 쓰고 세 단어를 넘지 않는다. 일련번호(`sys.error.001`) 대신 뜻이 드러나는 단어를 쓴다. (예: `sys.error.general`)
+    Bean Validation 표준 키(`jakarta.validation.constraints.{제약}.message`)만 예외다. `MessageSourceConfigTest` 가 검사한다.
 - 언어 결정: 요청의 `Accept-Language` 헤더 (브라우저 언어를 그대로 따른다)
   - 지원 언어(`board.web.supported-locales`) 중 우선순위가 가장 높은 언어, 없으면 `spring.web.locale`(ko)
   - 서버 전체를 한 언어로 고정: `spring.web.locale-resolver=fixed` + `spring.web.locale=en` (환경변수 `SPRING_WEB_LOCALE_RESOLVER`, `SPRING_WEB_LOCALE`)
