@@ -22,6 +22,18 @@ Maven 으로도 같은 결과물을 만들 수 있다 (`pom.xml`, Maven Wrapper 
     mvnw package -DnodeHome=D:/ZIPDEV/bin/node-v26.13.0-win-x64   # Node.js 위치 지정 (미지정 시 PATH 의 npm 사용)
     java -jar target/board-0.0.1-SNAPSHOT.jar
 
+## 코드 커버리지 (JaCoCo)
+단위 테스트의 라인 커버리지가 80% 이상이어야 한다. 80% 미만이면 `gradle build`(`check`)·`mvnw package` 가 실패한다.
+
+    gradle test -PskipFrontend                              # 테스트 + 리포트 (build/reports/jacoco/test/html/index.html)
+    gradle jacocoTestCoverageVerification -PskipFrontend    # 80% 검사만
+    mvnw test -DskipFrontend                                # 테스트 + 리포트 + 80% 검사 (target/site/jacoco/index.html)
+
+- 새 클래스를 추가하면 단위 테스트도 함께 추가한다. 컨트롤러는 `MockMvcBuilders.standaloneSetup` 에 `ExceptionAdvice` 를 붙여
+  서비스를 mock 으로 바꿔 검사한다. (`AuthControllerTest`, `UserControllerTest`)
+  `@AuthenticationPrincipal` 은 `AuthenticationPrincipalArgumentResolver` 를 등록하고 `SecurityContextHolder` 에 사용자를 넣는다.
+- 필터·인터셉터·쿠키처럼 서블릿 API 만 쓰는 클래스는 `MockHttpServletRequest`/`MockHttpServletResponse` 로 직접 호출한다.
+
 ## 주석 작성 규칙 (Javadoc)
 주석은 한국어 평서문(`~한다`)으로 쓰고, 무엇을 하는지와 함께 그렇게 한 이유·제약을 적는다. 모든 Javadoc 은 `javadoc` 으로 문서를 만들 때 오류·경고가 없어야 한다.
 

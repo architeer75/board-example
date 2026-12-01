@@ -3,6 +3,7 @@ plugins {
     id 'org.springframework.boot' version '3.5.15'
     id 'io.spring.dependency-management' version '1.1.7'
     id 'checkstyle'
+    id 'jacoco'
     id 'com.diffplug.spotless' version '8.0.0'
 }
 
@@ -70,6 +71,41 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.named('test') {
     useJUnitPlatform()
+    finalizedBy 'jacocoTestReport'
+}
+
+/*
+ * 코드 커버리지 (JaCoCo)
+ *  gradle test                        : 테스트 후 커버리지 리포트 생성 (build/reports/jacoco/test/html/index.html)
+ *  gradle jacocoTestCoverageVerification : 라인 커버리지가 80% 미만이면 실패 (gradle check / build 에 포함)
+ */
+jacoco {
+    toolVersion = '0.8.13'
+}
+
+tasks.named('jacocoTestReport') {
+    dependsOn 'test'
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+tasks.named('jacocoTestCoverageVerification') {
+    dependsOn 'test'
+    violationRules {
+        rule {
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.80
+            }
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn 'jacocoTestCoverageVerification'
 }
 
 /*
