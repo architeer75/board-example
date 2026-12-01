@@ -11,7 +11,7 @@
 | 실행 | IntelliJ `BoardApplication` + `frontend-start.bat`(Vite 9090) | `java -jar board-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev` | `java -jar board-0.0.1-SNAPSHOT.jar --spring.profiles.active=prod` (Nginx 뒤) |
 | 접속 주소 | `http://localhost:9090` | `http://{서버 IP}:8080` (예: `http://192.168.0.24:8080`) | `https://board.architeer.pe.kr` |
 | DB | ZIPDEV 의 로컬 MySQL (`-Dusedb=postgresql` 이면 로컬 PostgreSQL) | 외부 MySQL 서버 (또는 PostgreSQL) | 외부 MySQL 서버 (또는 PostgreSQL) |
-| DB 접속 정보 | Jasypt `ENC(...)` (`JASYPT_ENCRYPTOR_PASSWORD`) | Jasypt `ENC(...)` (`JASYPT_ENCRYPTOR_PASSWORD`) | 환경변수 `BOARD_DB_URL` / `BOARD_DB_USERNAME` / `BOARD_DB_PASSWORD` |
+| DB 접속 정보 | 평문 (ZIPDEV 로컬 전용 샘플 계정) | Jasypt `ENC(...)` (`JASYPT_ENCRYPTOR_PASSWORD`) | Jasypt `ENC(...)` (`JASYPT_ENCRYPTOR_PASSWORD`) |
 | 화면과 API | 다른 출처(9090 → 8080), CORS 허용(`board.cors.allowed-origins`) | 같은 출처(jar 가 화면까지 제공) | 같은 출처(Nginx → jar) |
 | 쿠키 Secure | 붙이지 않음 (HTTP) | 붙이지 않음 (HTTP) | 붙임 (HTTPS) |
 
@@ -75,7 +75,7 @@
   - 매퍼 XML : `MyBatisConfig` 가 `classpath:sqlmap/{board.database.type}/**/*.xml` 만 읽는다. → `sqlmap/mysql/` 또는 `sqlmap/postgresql/`
     매퍼 XML 이 하나도 없으면 기동하지 않는다.
   - 접속 정보 : local/dev 는 `board.datasource.{mysql|postgresql}.url/username/password` 중 사용 DB 의 것을 `spring.datasource` 가 가져다 쓴다.
-    prod 는 DB 와 관계없이 `BOARD_DB_URL` / `BOARD_DB_USERNAME` / `BOARD_DB_PASSWORD` 이므로 URL 이 가리키는 DB 와 `-Dusedb` 를 맞춘다.
+    prod 는 `spring.datasource.*` 에 접속 정보를 직접 두므로(Jasypt) URL 이 가리키는 DB 와 `-Dusedb` 를 맞춘다.
     JDBC 드라이버는 URL 로 고른다. (`driver-class-name` 을 두지 않는다. local/dev 는 P6Spy 가 `jdbc:p6spy:` 뒤의 URL 로 실제 드라이버를 고른다)
 - 매퍼 인터페이스(Java)는 하나다. 같은 namespace·id 의 SQL 을 `sqlmap/mysql/{base,board}/*.xml` 과 `sqlmap/postgresql/{base,board}/*.xml` 에 따로 둔다.
   SQL 을 고치면 두 폴더를 함께 고친다. (MyBatis `databaseId` 로 한 파일에 섞지 않은 이유 : DB 별 SQL 을 파일 단위로 비교·검토하기 쉽고, 한쪽만 고친 것이 눈에 띈다)
