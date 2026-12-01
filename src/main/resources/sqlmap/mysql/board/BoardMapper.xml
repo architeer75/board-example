@@ -498,6 +498,7 @@
              , C.DEPTH
              , C.CONTENT
              , U.USER_NAME AS WRITER
+             , UNIX_TIMESTAMP(COALESCE(U.UPDATED_AT, U.CREATED_AT)) AS WRITER_PHOTO_VERSION
              , C.CREATED_AT
              , C.CREATED_BY
              , C.UPDATED_AT

@@ -67,6 +67,8 @@ export interface BoardComment {
   depth: number;
   content: string;
   writer: string;
+  /** 작성자 사진 버전 (마지막 수정 시각, 초). 사진 주소에 ?v= 로 붙인다. (utils/photo.ts userPhotoUrl) */
+  writerPhotoVersion: number;
   /** 작성자 ID (= 로그인 ID). 로그인 사용자와 같아야 수정·삭제할 수 있다. */
   createdBy: string;
   createdAt: string;
