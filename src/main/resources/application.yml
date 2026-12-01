@@ -41,7 +41,7 @@ spring:
 board:
   database:
     # 사용 DB : mysql(기본) 또는 postgresql. 실행할 때 JVM 시스템 속성 -Dusedb=postgresql 또는 환경변수 USEDB 로 고른다.
-    #   - MyBatis 는 sqlmap/{이 값}/ 아래의 매퍼 XML 만 읽는다. (mybatis.mapper-locations)
+    #   - MyBatis 는 sqlmap/{이 값}/ 아래의 매퍼 XML 만 읽는다. (MyBatisConfig)
     #   - 접속 정보는 board.datasource.{이 값}.* 을 쓴다. (spring.datasource)
     #   - 두 값 외에는 기동하지 않는다. (BoardDatabaseProperties 검증)
     type: ${usedb:mysql}
