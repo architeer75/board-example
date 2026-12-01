@@ -11,7 +11,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +24,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.example.base.exception.BusinessException;
 import com.example.base.exception.ErrorCode;
 import com.example.base.properties.BoardFileProperties;
+import com.example.base.utils.FileNameUtils;
 import com.example.board.domain.BoardFileVo;
 
 import lombok.extern.slf4j.Slf4j;
@@ -49,6 +49,7 @@ import lombok.extern.slf4j.Slf4j;
  * 2026.11.28        iwlee               최초 생성
  * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
+ * 2026.12.01        iwlee               원본 파일 이름 정리·확장자 추출을 FileNameUtils 로 분리
  * </pre>
  */
 @Slf4j
@@ -57,8 +58,6 @@ public class BoardFileStorage {
 
 	/** 저장 폴더 (업로드 루트 아래 저장일 기준 yyyy/MM/dd, TB_BOARD_FILE.FILE_PATH) */
 	private static final DateTimeFormatter DIR_FORMAT = DateTimeFormatter.ofPattern("yyyy/MM/dd");
-	/** 경로 조작 문자가 섞인 확장자는 버린다. */
-	private static final Pattern SAFE_EXT = Pattern.compile("^[A-Za-z0-9]{1,20}$");
 	/** 원본 파일명 최대 길이 (TB_BOARD_FILE.ORIGIN_FILE_NAME) */
 	private static final int MAX_ORIGIN_NAME_LENGTH = 255;
 	/** 같은 초에 저장된 파일과 이름이 겹칠 때 순번을 붙여 다시 시도하는 최대 횟수 */
@@ -94,8 +93,8 @@ public class BoardFileStorage {
 	public BoardFileVo store(MultipartFile file) {
 		Instant now = clock.instant();
 		String relativeDir = LocalDate.ofInstant(now, clock.getZone()).format(DIR_FORMAT);
-		String originName = originFileName(file);
-		String ext = extension(originName);
+		String originName = FileNameUtils.safeName(file.getOriginalFilename(), MAX_ORIGIN_NAME_LENGTH);
+		String ext = FileNameUtils.extension(originName);
 
 		try {
 			Path dir = Files.createDirectories(uploadRoot.resolve(relativeDir));
@@ -202,24 +201,5 @@ public class BoardFileStorage {
 			}
 		}
 		throw new IOException("저장할 파일명을 정하지 못했습니다. (epoch=" + epochSecond + ", dir=" + dir + ")");
-	}
-
-	/** 일부 브라우저가 보내는 전체 경로를 제거한 순수 파일명 */
-	private static String originFileName(MultipartFile file) {
-		String name = StringUtils.defaultString(file.getOriginalFilename()).replace('\\', '/');
-		name = StringUtils.substringAfterLast("/" + name, "/").strip();
-		if (name.isEmpty()) {
-			name = "unnamed";
-		}
-		return StringUtils.truncate(name, MAX_ORIGIN_NAME_LENGTH);
-	}
-
-	private static String extension(String fileName) {
-		int dot = fileName.lastIndexOf('.');
-		if (dot <= 0 || dot == fileName.length() - 1) {
-			return null;
-		}
-		String ext = fileName.substring(dot + 1);
-		return SAFE_EXT.matcher(ext).matches() ? ext : null;
 	}
 }

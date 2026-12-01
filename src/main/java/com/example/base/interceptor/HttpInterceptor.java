@@ -3,11 +3,11 @@ package com.example.base.interceptor;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 import com.example.base.domain.UserSessionVo;
+import com.example.base.utils.HttpUtils;
 import com.example.base.utils.SessionUtils;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -50,6 +50,7 @@ import lombok.extern.slf4j.Slf4j;
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
  * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
+ * 2026.12.01        iwlee               상태 코드 문구 변환을 HttpUtils.statusText 로 변경
  * </pre>
  */
 @Slf4j
@@ -94,7 +95,7 @@ public class HttpInterceptor implements HandlerInterceptor {
 
 		log.info("[API Response] <<<< {} {}", request.getMethod(), request.getRequestURI());
 		logCommon(request);
-		log.info("  * Response Status : {}", statusText(response.getStatus()));
+		log.info("  * Response Status : {}", HttpUtils.statusText(response.getStatus()));
 		log.info("  * Lapse Time (ms) : {}", lapseTime);
 		if (ex != null) {
 			// ExceptionAdvice 가 처리하지 못하고 올라온 예외 (보통은 null)
@@ -141,10 +142,5 @@ public class HttpInterceptor implements HandlerInterceptor {
 			// 로그아웃 등으로 이 요청 중에 세션이 무효화된 경우
 			return Optional.empty();
 		}
-	}
-
-	private static String statusText(int status) {
-		HttpStatus httpStatus = HttpStatus.resolve(status);
-		return httpStatus == null ? String.valueOf(status) : httpStatus.toString();
 	}
 }

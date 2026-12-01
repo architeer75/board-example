@@ -77,7 +77,22 @@ Maven 으로도 같은 결과물을 만들 수 있다 (`pom.xml`, Maven Wrapper 
   - 인증 주체(`UserSessionVo`)는 클래스 전체에 `@Setter` 를 두지 않는다. (로그인 중 바뀌는 email 만 허용)
 - 비밀번호·토큰 해시·파일 내용처럼 로그에 남기면 안 되는 필드는 필드 위에 `@ToString.Exclude` 를 붙인다.
   클래스의 `@ToString(exclude = "...")` 는 쓰지 않는다. 필드 이름을 문자열로 적어서 이름을 바꿔도 컴파일 오류가 나지 않고
-  (Lombok 경고만 난다), 필드를 볼 때 로그에서 빠진다는 사실이 보이지 않는다. (`rule-config/naver-checkstyle-rules.xml`, 타입과 이름을 한 줄에 써야 검사된다)
+  (Lombok 경고만 난다), 필드를 볼 때 로그에서 빠진다는 사실이 보이지 않는다.
+- 공통 유틸리티 (`com.example.base.utils`)
+  - 업무와 무관하고 여러 곳에서 다시 쓸 코드는 클래스 안의 `private static` 메서드로 두지 않고 유틸리티 클래스로 옮긴다.
+    업무 규칙(비밀글 열람 판단 등)은 서비스에, 한 클래스에서만 쓰는 형식 처리(SQL 로그 정렬 등)는 그 클래스에 둔다.
+  - 유틸리티 클래스는 `final` 과 private 생성자로 인스턴스와 상속을 막는다. (`@UtilityClass` 는 experimental 이라 쓰지 않는다)
+  - 라이브러리에 같은 기능이 있으면 먼저 쓴다. (예: 근원 예외는 commons-lang3 `ExceptionUtils.getRootCause`)
+    이름도 라이브러리 클래스(`StringUtils`, `ExceptionUtils` 등)와 겹치지 않게 짓는다. (import 를 잘못 고르는 실수 방지)
+  - 현재 유틸리티
+
+    | 클래스 | 기능 |
+    |---|---|
+    | `SessionUtils` | 로그인 사용자 조회, 세션 시작(`startSession`)·종료(`endSession`), 비밀글 열람 상태 |
+    | `CryptoUtils` | 무작위 토큰(`randomToken`), SHA-256(`sha256Hex`), 고정 시간 비교(`constantTimeEquals`) |
+    | `HttpUtils` | 다운로드 `Content-Disposition`(`attachment`), 상태 코드 문구(`statusText`) |
+    | `FileNameUtils` | 업로드 원본 이름 정리(`safeName`), 안전한 확장자(`extension`) |
+    | `ExcelUtils` | 엑셀 다운로드·업로드·양식 (`@ExcelColumn`) |
 
 - 규칙 파일: `rule-config/`
   - `naver-checkstyle-rules.xml`, `naver-checkstyle-suppressions.xml` : Checkstyle 규칙 (테스트 소스는 한글 메서드명 허용)

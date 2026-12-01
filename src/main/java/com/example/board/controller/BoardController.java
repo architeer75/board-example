@@ -1,12 +1,10 @@
 package com.example.board.controller;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import org.springframework.context.support.MessageSourceAccessor;
 import org.springframework.core.io.Resource;
-import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -33,6 +31,7 @@ import com.example.base.exception.ErrorCode;
 import com.example.base.progress.NdjsonProgressStream;
 import com.example.base.utils.ExcelUtils;
 import com.example.base.utils.ExcelUtils.ExcelRow;
+import com.example.base.utils.HttpUtils;
 import com.example.base.utils.SessionUtils;
 import com.example.board.domain.BoardCommentVo;
 import com.example.board.domain.BoardFileVo;
@@ -69,6 +68,7 @@ import lombok.extern.slf4j.Slf4j;
  * 2026.11.28        iwlee               최초 생성
  * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
+ * 2026.12.01        iwlee               Content-Disposition 생성을 HttpUtils.attachment 로 변경
  * </pre>
  */
 @Slf4j
@@ -326,13 +326,10 @@ public class BoardController {
 	public ResponseEntity<Resource> downloadFile(@PathVariable Long postId, @PathVariable Long fileId) {
 		BoardFileVo boardFileVo = boardService.getFile(postId, fileId);
 		Resource resource = boardService.loadFile(boardFileVo);
-		ContentDisposition disposition = ContentDisposition.attachment()
-			.filename(boardFileVo.getOriginFileName(), StandardCharsets.UTF_8)
-			.build();
 		return ResponseEntity.ok()
 			.contentType(MediaType.APPLICATION_OCTET_STREAM)
 			.contentLength(boardFileVo.getFileSize())
-			.header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+			.header(HttpHeaders.CONTENT_DISPOSITION, HttpUtils.attachment(boardFileVo.getOriginFileName()))
 			.body(resource);
 	}
 

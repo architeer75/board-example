@@ -28,6 +28,7 @@ import com.example.base.mapper.AuthMapper;
 import com.example.base.mapper.LoginTokenMapper;
 import com.example.base.properties.BoardAuthProperties;
 import com.example.base.service.LoginTokenService.AutoLogin;
+import com.example.base.utils.CryptoUtils;
 
 /**
  * LoginTokenServiceImplTest.java
@@ -45,6 +46,7 @@ import com.example.base.service.LoginTokenService.AutoLogin;
  * 2026.11.28        iwlee               최초 생성
  * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
+ * 2026.12.01        iwlee               토큰 해시를 CryptoUtils.sha256Hex 로 계산
  * </pre>
  */
 @ExtendWith(MockitoExtension.class)

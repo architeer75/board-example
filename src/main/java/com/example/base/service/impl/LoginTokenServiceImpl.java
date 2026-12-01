@@ -1,13 +1,7 @@
 package com.example.base.service.impl;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.Base64;
-import java.util.HexFormat;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -22,6 +16,7 @@ import com.example.base.mapper.AuthMapper;
 import com.example.base.mapper.LoginTokenMapper;
 import com.example.base.properties.BoardAuthProperties;
 import com.example.base.service.LoginTokenService;
+import com.example.base.utils.CryptoUtils;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -48,6 +43,7 @@ import lombok.extern.slf4j.Slf4j;
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
  * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
+ * 2026.12.01        iwlee               무작위 토큰·SHA-256·고정 시간 비교를 CryptoUtils 로 분리
  * </pre>
  */
 @Slf4j
@@ -67,7 +63,6 @@ public class LoginTokenServiceImpl implements LoginTokenService {
 	/** User-Agent 저장 길이 (TB_BOARD_LOGIN_TOKEN.USER_AGENT) */
 	private static final int USER_AGENT_MAX = 500;
 
-	private static final SecureRandom RANDOM = new SecureRandom();
 
 	private final LoginTokenMapper loginTokenMapper;
 	private final AuthMapper authMapper;
@@ -89,12 +84,12 @@ public class LoginTokenServiceImpl implements LoginTokenService {
 		LocalDateTime now = LocalDateTime.now();
 		loginTokenMapper.deleteExpiredLoginTokens(userId, now);
 
-		String series = randomValue();
-		String token = randomValue();
+		String series = CryptoUtils.randomToken(RANDOM_BYTES);
+		String token = CryptoUtils.randomToken(RANDOM_BYTES);
 		LoginTokenVo loginTokenVo = new LoginTokenVo();
 		loginTokenVo.setSeries(series);
 		loginTokenVo.setUserId(userId);
-		loginTokenVo.setTokenHash(hash(token));
+		loginTokenVo.setTokenHash(CryptoUtils.sha256Hex(token));
 		loginTokenVo.setExpiresAt(now.plus(validity()));
 		loginTokenVo.setLastUsedAt(now);
 		loginTokenVo.setClientIp(clientIp);
@@ -124,9 +119,9 @@ public class LoginTokenServiceImpl implements LoginTokenService {
 			return Optional.empty();
 		}
 
-		String tokenHash = hash(parts[1]);
-		boolean current = matches(tokenHash, loginTokenVo.getTokenHash());
-		boolean previous = !current && matches(tokenHash, loginTokenVo.getPrevTokenHash())
+		String tokenHash = CryptoUtils.sha256Hex(parts[1]);
+		boolean current = CryptoUtils.constantTimeEquals(tokenHash, loginTokenVo.getTokenHash());
+		boolean previous = !current && CryptoUtils.constantTimeEquals(tokenHash, loginTokenVo.getPrevTokenHash())
 			&& loginTokenVo.getRotatedAt() != null
 			&& loginTokenVo.getRotatedAt().plus(PREVIOUS_TOKEN_GRACE).isAfter(now);
 		if (!current && !previous) {
@@ -146,8 +141,8 @@ public class LoginTokenServiceImpl implements LoginTokenService {
 
 		String newCookieValue = null;
 		if (current) {
-			String token = randomValue();
-			loginTokenVo.setTokenHash(hash(token));
+			String token = CryptoUtils.randomToken(RANDOM_BYTES);
+			loginTokenVo.setTokenHash(CryptoUtils.sha256Hex(token));
 			loginTokenVo.setRotatedAt(now);
 			loginTokenVo.setExpiresAt(now.plus(validity()));
 			loginTokenVo.setLastUsedAt(now);
@@ -215,27 +210,5 @@ public class LoginTokenServiceImpl implements LoginTokenService {
 			return null;
 		}
 		return parts;
-	}
-
-	private static String randomValue() {
-		byte[] bytes = new byte[RANDOM_BYTES];
-		RANDOM.nextBytes(bytes);
-		return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-	}
-
-	/** SHA-256 해시 (16진수 64자) */
-	static String hash(String token) {
-		try {
-			MessageDigest digest = MessageDigest.getInstance("SHA-256");
-			return HexFormat.of().formatHex(digest.digest(token.getBytes(StandardCharsets.UTF_8)));
-		} catch (NoSuchAlgorithmException e) {
-			throw new IllegalStateException("SHA-256 을 쓸 수 없다.", e);
-		}
-	}
-
-	/** 해시 비교 (비교 시간으로 값을 추측하지 못하도록 고정 시간 비교) */
-	private static boolean matches(String hash, String expected) {
-		return expected != null && MessageDigest.isEqual(hash.getBytes(StandardCharsets.US_ASCII),
-			expected.getBytes(StandardCharsets.US_ASCII));
 	}
 }

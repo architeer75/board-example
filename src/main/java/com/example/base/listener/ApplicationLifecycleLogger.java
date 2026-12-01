@@ -2,6 +2,7 @@ package com.example.base.listener;
 
 import java.util.Arrays;
 
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.springframework.boot.context.event.ApplicationFailedEvent;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationContext;
@@ -29,6 +30,7 @@ import lombok.extern.slf4j.Slf4j;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.12.01        iwlee               근원 예외 찾기를 commons-lang3 ExceptionUtils.getRootCause 로 변경 (순환 원인 처리)
  * </pre>
  */
 @Slf4j
@@ -69,7 +71,12 @@ public class ApplicationLifecycleLogger implements ApplicationListener<Applicati
 	private void onFailed(ApplicationFailedEvent event) {
 		String name = event.getApplicationContext() == null
 			? UNKNOWN_APP : appName(event.getApplicationContext().getEnvironment());
-		log.error("[{}] failed to start up! cause={}", name, rootCause(event.getException()));
+		/*
+		 * 근원 예외는 commons-lang3 ExceptionUtils.getRootCause 로 찾는다. 이미 거쳐 간 예외를 기억해서
+		 * A → B → A 처럼 원인이 순환해도 멈추고, 원인이 없으면 예외 자신을 돌려준다.
+		 */
+		Throwable cause = ExceptionUtils.getRootCause(event.getException());
+		log.error("[{}] failed to start up! cause={}: {}", name, cause.getClass().getSimpleName(), cause.getMessage());
 	}
 
 	private static String appName(Environment env) {
@@ -81,13 +88,5 @@ public class ApplicationLifecycleLogger implements ApplicationListener<Applicati
 		return active.length > 0
 			? Arrays.toString(active)
 			: Arrays.toString(env.getDefaultProfiles()) + "(default)";
-	}
-
-	private static String rootCause(Throwable ex) {
-		Throwable cause = ex;
-		while (cause.getCause() != null && cause.getCause() != cause) {
-			cause = cause.getCause();
-		}
-		return cause.getClass().getSimpleName() + ": " + cause.getMessage();
 	}
 }

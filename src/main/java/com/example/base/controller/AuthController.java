@@ -21,7 +21,6 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -51,6 +50,7 @@ import lombok.extern.slf4j.Slf4j;
  * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
  * 2026.12.01        iwlee               LoginVo → LoginRequestVo 이름 변경
+ * 2026.12.01        iwlee               로그아웃 세션 정리를 SessionUtils.endSession 으로 변경 (SecurityContext 도 비운다)
  * </pre>
  */
 @Slf4j
@@ -126,10 +126,7 @@ public class AuthController {
 	@Operation(summary = "00-02. 로그아웃", description = "로그인 세션과 자동 로그인 토큰(쿠키)을 없앤다. 세션이 없어도 성공으로 응답한다.")
 	public ApiResponse<Void> logout(HttpServletRequest request, HttpServletResponse response) {
 		revokeRememberMe(request, response);
-		HttpSession session = request.getSession(false);
-		if (session != null) {
-			session.invalidate();
-		}
+		SessionUtils.endSession(request);
 		return ApiResponse.ok();
 	}
 

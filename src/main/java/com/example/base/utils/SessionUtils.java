@@ -35,6 +35,7 @@ import jakarta.servlet.http.HttpSession;
  * 2026.11.28        iwlee               최초 생성
  * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
+ * 2026.12.01        iwlee               로그인 세션 종료(endSession) 추가 (AuthController·UserController 에서 이동)
  * </pre>
  */
 public final class SessionUtils {
@@ -110,6 +111,20 @@ public final class SessionUtils {
 		HttpSession session = request.getSession(true);
 		session.setAttribute(UserSessionVo.SESSION_KEY, userSessionVo);
 		return userSessionVo;
+	}
+
+	/**
+	 * 로그인 세션을 끝낸다. HttpSession 을 무효화하고, 이 요청 스레드의 인증 정보(SecurityContext)도 비운다.
+	 * 세션만 지우면 이 요청이 끝날 때까지는 SecurityContext 에 로그인 사용자가 남아 있으므로 둘을 함께 정리한다.
+	 * (로그아웃, 회원 가입 전 남은 세션 정리. 세션이 없으면 아무 일도 하지 않는다)
+	 * @param request 요청
+	 */
+	public static void endSession(HttpServletRequest request) {
+		HttpSession session = request.getSession(false);
+		if (session != null) {
+			session.invalidate();
+		}
+		SecurityContextHolder.clearContext();
 	}
 
 	/**

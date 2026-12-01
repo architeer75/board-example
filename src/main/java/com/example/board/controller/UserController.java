@@ -7,7 +7,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,6 +24,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.example.base.domain.ApiResponse;
 import com.example.base.domain.UserSessionVo;
+import com.example.base.utils.SessionUtils;
 import com.example.board.domain.MyInfoUpdateVo;
 import com.example.board.domain.UserSignupVo;
 import com.example.board.domain.UserVo;
@@ -63,6 +63,7 @@ import lombok.extern.slf4j.Slf4j;
  * 2026.11.28        iwlee               최초 생성
  * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
+ * 2026.12.01        iwlee               남은 세션 정리를 SessionUtils.endSession 으로 변경
  * </pre>
  */
 @Slf4j
@@ -106,7 +107,7 @@ public class UserController {
 			+ "비밀번호 확인 불일치 400 PASSWORD_CONFIRM_MISMATCH, ADMIN 가입 시도 403 SIGNUP_ADMIN_NOT_ALLOWED, "
 			+ "없는 주소 400 ADDRESS_NOT_FOUND, 중복 409 USER_ID_DUPLICATED / USER_NAME_DUPLICATED / EMAIL_DUPLICATED")
 	public ApiResponse<UserVo> signup(@RequestBody @Valid UserSignupVo userSignupVo, HttpServletRequest request) {
-		clearSession(request);
+		SessionUtils.endSession(request);
 		return ApiResponse.ok(userService.signup(userSignupVo, null));
 	}
 
@@ -125,17 +126,8 @@ public class UserController {
 			+ "413 PHOTO_SIZE_EXCEEDED. photo 파트를 빼면 기본 사진(사람 실루엣)을 넣는다. 그 밖의 오류는 02-01 과 같다.")
 	public ApiResponse<UserVo> signupWithPhoto(@ModelAttribute("signup") @Valid UserSignupVo userSignupVo,
 		@RequestPart(value = "photo", required = false) MultipartFile photo, HttpServletRequest request) {
-		clearSession(request);
+		SessionUtils.endSession(request);
 		return ApiResponse.ok(userService.signup(userSignupVo, photo));
-	}
-
-	/** 가입 요청이 오면 남아 있는 로그인 세션을 없앤다. (가입 후에는 로그인 화면에서 다시 로그인한다) */
-	private static void clearSession(HttpServletRequest request) {
-		HttpSession session = request.getSession(false);
-		if (session != null) {
-			session.invalidate();
-		}
-		SecurityContextHolder.clearContext();
 	}
 
 	/**

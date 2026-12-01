@@ -10,7 +10,6 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -43,7 +42,6 @@ import org.dhatim.fastexcel.reader.ReadableWorkbook;
 import org.dhatim.fastexcel.reader.Row;
 import org.springframework.context.MessageSourceResolvable;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
-import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.web.multipart.MultipartFile;
@@ -100,6 +98,7 @@ import lombok.extern.slf4j.Slf4j;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.12.01        iwlee               Content-Disposition 생성을 HttpUtils.attachment 로 변경
  * </pre>
  */
 @Slf4j
@@ -180,11 +179,8 @@ public final class ExcelUtils {
 	public static <T> void download(HttpServletResponse response, String fileName, Class<T> type,
 		List<? extends T> rows) throws IOException {
 		columnsOf(type); // 열 정의 오류는 응답 헤더를 바꾸기 전에 낸다.
-		ContentDisposition disposition = ContentDisposition.attachment()
-			.filename(fileName, StandardCharsets.UTF_8)
-			.build();
 		response.setContentType(CONTENT_TYPE);
-		response.setHeader(HttpHeaders.CONTENT_DISPOSITION, disposition.toString());
+		response.setHeader(HttpHeaders.CONTENT_DISPOSITION, HttpUtils.attachment(fileName));
 		response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
 		try {
 			write(response.getOutputStream(), sheetName(fileName), type, rows);
