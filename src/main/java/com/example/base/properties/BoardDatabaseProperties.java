@@ -14,7 +14,7 @@ import jakarta.validation.constraints.Pattern;
  *       - type : mysql(기본) 또는 postgresql. 실행할 때 -Dusedb=postgresql (또는 환경변수 USEDB) 로 고른다.
  *                application.yml 이 board.database.type 을 ${usedb:mysql} 로 받으므로 둘 다 없으면 mysql 이다.
  *         이 값으로 정해지는 것
- *           1. MyBatis 매퍼 XML 위치 : mybatis.mapper-locations = classpath:sqlmap/{type}/**{@literal /}*.xml
+ *           1. MyBatis 매퍼 XML 위치 : classpath:sqlmap/{type}/**{@literal /}*.xml (MyBatisConfig)
  *              매퍼 인터페이스(Java)는 DB 와 관계없이 하나이고, 같은 namespace·id 의 SQL 을 DB 별 폴더에 따로 둔다.
  *           2. 접속 정보 : spring.datasource.url 등 = board.datasource.{type}.* (운영은 환경변수 BOARD_DB_URL 등)
  *       - 위 두 곳은 이 값을 폴더·설정 이름으로 그대로 쓰므로 소문자 mysql / postgresql 만 받는다.
@@ -28,6 +28,7 @@ import jakarta.validation.constraints.Pattern;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.12.01        iwlee               매퍼 XML 위치 설명을 MyBatisConfig 기준으로 갱신
  * </pre>
  */
 @Validated

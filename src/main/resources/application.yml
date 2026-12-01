@@ -97,15 +97,8 @@ server:
     whitelabel:
       enabled: false
 
-mybatis:
-  # 사용 DB(board.database.type)의 매퍼 XML 만 읽는다. 매퍼 인터페이스(Java)는 DB 와 관계없이 하나다.
-  mapper-locations: classpath:sqlmap/${board.database.type}/**/*.xml
-  type-aliases-package: com.example.board.domain, com.example.base.domain
-  configuration:
-    map-underscore-to-camel-case: true
-    jdbc-type-for-null: 'NULL'
-    # SQL 로그는 P6Spy(spy.properties)가 파라미터를 바인딩한 형태로 남기므로 MyBatis 자체 로그(Preparing/Parameters)는 끈다.
-    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+# MyBatis 설정(매퍼 XML 위치, 타입 별칭, map-underscore-to-camel-case 등)은 MyBatisConfig(Java)에 있다.
+# 여기에 mybatis.* 를 다시 넣지 않는다. (두 곳에서 설정하면 어느 값이 적용됐는지 알기 어렵다)
 
 logging:
   config: classpath:logback-spring.xml

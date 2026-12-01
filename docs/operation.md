@@ -72,7 +72,8 @@
     `application.yml` 에 키가 있으면 기동하지 않는다. 명령줄 값은 `ps -ef`·작업 관리자·기동 스크립트에 평문으로 남기 때문이다.
     dev·prod 서버는 서비스 계정의 환경변수(systemd 는 `EnvironmentFile=` 로 권한 600 파일)로 준다.
 - 이 값으로 정해지는 것
-  - 매퍼 XML : `mybatis.mapper-locations: classpath:sqlmap/${board.database.type}/**/*.xml` → `sqlmap/mysql/` 또는 `sqlmap/postgresql/` 만 읽는다.
+  - 매퍼 XML : `MyBatisConfig` 가 `classpath:sqlmap/{board.database.type}/**/*.xml` 만 읽는다. → `sqlmap/mysql/` 또는 `sqlmap/postgresql/`
+    매퍼 XML 이 하나도 없으면 기동하지 않는다.
   - 접속 정보 : local/dev 는 `board.datasource.{mysql|postgresql}.url/username/password` 중 사용 DB 의 것을 `spring.datasource` 가 가져다 쓴다.
     prod 는 DB 와 관계없이 `BOARD_DB_URL` / `BOARD_DB_USERNAME` / `BOARD_DB_PASSWORD` 이므로 URL 이 가리키는 DB 와 `-Dusedb` 를 맞춘다.
     JDBC 드라이버는 URL 로 고른다. (`driver-class-name` 을 두지 않는다. local/dev 는 P6Spy 가 `jdbc:p6spy:` 뒤의 URL 로 실제 드라이버를 고른다)
