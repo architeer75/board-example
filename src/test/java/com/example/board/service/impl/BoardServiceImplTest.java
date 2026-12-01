@@ -75,6 +75,7 @@ import jakarta.validation.Validation;
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
  * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
+ * 2026.12.01        iwlee               검색 조회자 설정을 BoardSearchVo.applyViewer 로 변경
  * </pre>
  */
 @ExtendWith(MockitoExtension.class)
@@ -783,8 +784,7 @@ class BoardServiceImplTest {
 	@Test
 	void 목록_검색에는_요청_값_대신_로그인_사용자를_채운다() {
 		BoardSearchVo boardSearchVo = new BoardSearchVo();
-		boardSearchVo.setViewerId("hacker");
-		boardSearchVo.setViewerAdmin(true);
+		boardSearchVo.applyViewer("hacker", true);
 
 		boardService.getPosts(boardSearchVo);
 

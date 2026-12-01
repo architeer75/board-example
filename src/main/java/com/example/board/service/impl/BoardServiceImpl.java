@@ -56,6 +56,7 @@ import lombok.extern.slf4j.Slf4j;
  * 2026.11.28        iwlee               최초 생성
  * 2026.11.30        iwlee               XxxVo 타입 파라미터 이름을 xxxVo 로 통일
  * 2026.11.30        iwlee               XxxVo 타입 지역 변수 이름을 xxxVo 로 통일
+ * 2026.12.01        iwlee               검색 조회자 설정을 BoardSearchVo.applyViewer 로 변경
  * </pre>
  */
 @Slf4j
@@ -500,8 +501,7 @@ public class BoardServiceImpl implements BoardService {
 
 	/** 목록 검색 조건에 조회 사용자를 채운다. (비밀글 본문 검색 제한, 요청으로 받은 값은 덮어쓴다) */
 	private static void setViewer(BoardSearchVo boardSearchVo) {
-		boardSearchVo.setViewerId(SessionUtils.getUserId().orElse(null));
-		boardSearchVo.setViewerAdmin(SessionUtils.isAdmin());
+		boardSearchVo.applyViewer(SessionUtils.getUserId().orElse(null), SessionUtils.isAdmin());
 	}
 
 	/**

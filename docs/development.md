@@ -67,6 +67,14 @@ Maven 으로도 같은 결과물을 만들 수 있다 (`pom.xml`, Maven Wrapper 
   `HttpServletRequest request`, `MultipartFile file` 처럼 누구나 아는 공통 클래스는 대상이 아니다.
   매퍼 XML 은 단일 파라미터의 속성 이름(`#{keyword}`)으로 값을 읽으므로 파라미터 이름을 바꿔도 SQL 은 그대로다.
   Checkstyle `[vo-variable-name]` 이 검사한다.
+- Lombok 사용 규칙 (`lombok.config` 가 금지 기능을 컴파일 오류로 막는다)
+  - `@Data`, `@Value`, `@AllArgsConstructor`, `@SneakyThrows`, `lombok.experimental.*` 는 쓰지 않는다.
+    필요한 것만 `@Getter`, `@Setter`, `@ToString`, `@NoArgsConstructor`, `@RequiredArgsConstructor`(생성자 주입)로 붙이고,
+    인자가 많은 생성자는 명시적으로 작성해 `@Builder` 를 붙인다. 불변 값 객체는 record 를 쓴다.
+  - 서버가 채우는 필드(조회자, 권한, 내부 판단값)는 setter 를 만들지 않는다. (`@Setter(AccessLevel.NONE)` + 의미 있는 이름의 메서드)
+    쿼리 문자열·multipart 폼은 setter 로 바인딩되므로 `@JsonIgnore` 만으로는 막히지 않는다. (`BoardSearchVo.applyViewer`)
+    multipart 로 받는 VO 는 `@InitBinder` 의 `setAllowedFields` 로 입력 항목만 바인딩한다. (`BoardController`, `UserController`)
+  - 인증 주체(`UserSessionVo`)는 클래스 전체에 `@Setter` 를 두지 않는다. (로그인 중 바뀌는 email 만 허용)
 - 비밀번호·토큰 해시·파일 내용처럼 로그에 남기면 안 되는 필드는 필드 위에 `@ToString.Exclude` 를 붙인다.
   클래스의 `@ToString(exclude = "...")` 는 쓰지 않는다. 필드 이름을 문자열로 적어서 이름을 바꿔도 컴파일 오류가 나지 않고
   (Lombok 경고만 난다), 필드를 볼 때 로그에서 빠진다는 사실이 보이지 않는다. (`rule-config/naver-checkstyle-rules.xml`, 타입과 이름을 한 줄에 써야 검사된다)

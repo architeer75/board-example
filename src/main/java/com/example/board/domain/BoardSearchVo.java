@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -27,6 +28,7 @@ import lombok.Setter;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.12.01        iwlee               viewerId·viewerAdmin 의 setter 제거, applyViewer 로만 설정 (요청 파라미터 바인딩 차단)
  * </pre>
  */
 @Getter
@@ -89,13 +91,27 @@ public class BoardSearchVo {
 	/**
 	 * 조회하는 사용자 ID (서비스가 로그인 사용자로 채운다. 요청 값은 쓰지 않는다)
 	 * 비밀글 본문은 작성자·관리자만 내용 검색에 걸리게 한다. (검색 결과로 비밀글 내용을 짐작하지 못하게)
+	 * setter 를 만들지 않는다. 이 VO 는 쿼리 문자열로 바인딩되는데(WebDataBinder 는 setter 로 값을 넣는다),
+	 * {@code @JsonIgnore} 는 JSON 에만 적용되므로 setter 가 있으면 ?viewerAdmin=true 가 그대로 들어온다. (대량 할당)
 	 */
 	@JsonIgnore
 	@Schema(hidden = true)
+	@Setter(AccessLevel.NONE)
 	private String viewerId;
 
-	/** 조회하는 사용자가 관리자인지 (서비스가 채운다. 관리자는 비밀글 본문도 검색한다) */
+	/** 조회하는 사용자가 관리자인지 (서비스가 채운다. 관리자는 비밀글 본문도 검색한다. setter 를 만들지 않는 이유는 viewerId 와 같다) */
 	@JsonIgnore
 	@Schema(hidden = true)
+	@Setter(AccessLevel.NONE)
 	private boolean viewerAdmin;
+
+	/**
+	 * 조회하는 사용자를 정한다. 서비스만 부른다. (이름이 setXxx 가 아니므로 요청 파라미터로 바인딩되지 않는다)
+	 * @param viewerId 로그인 사용자 ID (없으면 null)
+	 * @param viewerAdmin 관리자 여부
+	 */
+	public void applyViewer(String viewerId, boolean viewerAdmin) {
+		this.viewerId = viewerId;
+		this.viewerAdmin = viewerAdmin;
+	}
 }

@@ -10,6 +10,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -27,6 +28,9 @@ import lombok.ToString;
  *         컨트롤러 : @AuthenticationPrincipal UserSessionVo / 그 밖의 계층 : SessionUtils.getUserSession()
  *       - CUD 쿼리의 공통 컬럼(CREATED_BY, UPDATED_BY)은 CommonColumnInterceptor 가 이 객체의 userId 로 채운다.
  *       - 세션 직렬화(세션 저장소 교체, 서버 재기동 시 세션 유지)를 위해 Serializable 이다.
+ *       - 인증 주체이므로 클래스 전체에 {@code @Setter} 를 두지 않는다. 권한(userRole)·자동 로그인 여부(autoLogin)를
+ *         어디서든 바꿀 수 있으면 코드 실수 하나로 권한 상승이 생긴다. 값은 로그인할 때 빌더로만 정하고,
+ *         로그인 중에 바뀌는 이메일(개인정보 수정)만 setter 를 연다.
  * </pre>
  * @Author iwlee
  * @Since 2026.11.28
@@ -36,12 +40,12 @@ import lombok.ToString;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.12.01        iwlee               클래스 @Setter 제거 (이메일만 허용), 기본 생성자를 protected 로 제한
  * </pre>
  */
 @Getter
-@Setter
 @ToString
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Schema(description = "로그인 사용자 세션")
 public class UserSessionVo implements Serializable {
 
@@ -60,6 +64,8 @@ public class UserSessionVo implements Serializable {
 	@Schema(description = "사용자명 (화면에 표시하는 닉네임)")
 	private String userName;
 
+	/** 개인정보 수정에서 바꾼 이메일을 세션에도 반영한다. (UserController.updateMyInfo) */
+	@Setter
 	@Schema(description = "이메일")
 	private String email;
 
