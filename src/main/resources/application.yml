@@ -26,7 +26,14 @@ spring:
     url: ${board.datasource.${board.database.type}.url}
     username: ${board.datasource.${board.database.type}.username}
     password: ${board.datasource.${board.database.type}.password}
+    # 커넥션 풀 (모든 프로파일 공통, 운영 부하에 맞게 바꿀 때는 프로파일에서 덮어쓴다)
     hikari:
+      pool-name: HikariPool
+      minimum-idle: 5
+      maximum-pool-size: 10
+      idle-timeout: 30000
+      max-lifetime: 1800000
+      connection-timeout: 30000
       data-source-properties:
         # MySQL 드라이버가 JDBC Batch(엑셀 업로드의 MyBatis Batch INSERT)를 다건 INSERT 문 하나로 묶어 보낸다.
         # 끄면 Batch 로 모아도 행마다 DB 왕복이 생긴다. (MySQL Connector/J 기본값 false)
@@ -103,6 +110,21 @@ server:
 logging:
   config: classpath:logback-spring.xml
 
+# API 문서 (Swagger UI /api/swagger, OpenAPI /api/api-docs). 운영(prod)은 프로파일에서 끈다.
+springdoc:
+  swagger-ui:
+    path: /api/swagger
+    tags-sorter: alpha
+    operations-sorter: method
+    disable-swagger-default-url: true
+    display-request-duration: true
+    defaultModelsExpandDepth: -1
+  api-docs:
+    path: /api/api-docs
+  default-consumes-media-type: application/json
+  default-produces-media-type: application/json
+  writer-with-default-pretty-printer: true
+
 management:
   endpoints:
     web:
@@ -120,16 +142,13 @@ spring:
   datasource:
     driver-class-name: com.p6spy.engine.spy.P6SpyDriver
     hikari:
-      minimumIdle: 5
-      maximumPoolSize: 10
-      idleTimeout: 30000
-      maxLifetime: 1800000
-      connectionTimeout: 30000
+      # 커넥션을 오래 붙잡는 코드(커밋·close 누락)를 찾으려고 개발 환경에서만 20초 넘게 반환하지 않으면 경고 로그를 남긴다.
+      # 운영은 엑셀 다운로드처럼 오래 걸리는 정상 요청까지 경고가 쌓이므로 켜지 않는다.
       leak-detection-threshold: 20000
-      poolName: HikariPool
 
 board:
-  # DB 접속 정보 : Jasypt 로 암호화 (실행 시 환경변수 JASYPT_ENCRYPTOR_PASSWORD 필요, JasyptConfig 참고)
+  # DB 접속 정보 : ZIPDEV 압축 개발 환경(로컬 PC 의 DB)에 함께 들어 있는 샘플 계정이라 평문으로 둔다.
+  #   dev·prod 처럼 다른 사람과 같이 쓰는 DB 는 Jasypt(ENC(...)) 또는 환경변수로 넣는다. (평문 비밀번호 커밋 금지)
   datasource:
     mysql:
       url: jdbc:p6spy:mysql://localhost:33306/board_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Seoul&characterEncoding=UTF-8
@@ -151,20 +170,6 @@ logging:
   file:
     name: D:/ZIPDEV/logs/board-local.log
 
-springdoc:
-  swagger-ui:
-    path: /api/swagger
-    tags-sorter: alpha
-    operations-sorter: method
-    disable-swagger-default-url: true
-    display-request-duration: true
-    defaultModelsExpandDepth: -1
-  api-docs:
-    path: /api/api-docs
-  default-consumes-media-type: application/json
-  default-produces-media-type: application/json
-  writer-with-default-pretty-printer: true
-
 management:
   endpoint:
     health:
@@ -181,13 +186,9 @@ spring:
   datasource:
     driver-class-name: com.p6spy.engine.spy.P6SpyDriver
     hikari:
-      minimumIdle: 5
-      maximumPoolSize: 10
-      idleTimeout: 30000
-      maxLifetime: 1800000
-      connectionTimeout: 30000
+      # 커넥션을 오래 붙잡는 코드(커밋·close 누락)를 찾으려고 개발 환경에서만 20초 넘게 반환하지 않으면 경고 로그를 남긴다.
+      # 운영은 엑셀 다운로드처럼 오래 걸리는 정상 요청까지 경고가 쌓이므로 켜지 않는다.
       leak-detection-threshold: 20000
-      poolName: HikariPool
 
 board:
   # DB 접속 정보 : Jasypt 로 암호화 (실행 시 환경변수 JASYPT_ENCRYPTOR_PASSWORD 필요, JasyptConfig 참고)
@@ -215,20 +216,6 @@ board:
 logging:
   file:
     name: /app/board/logs/board-dev.log
-
-springdoc:
-  swagger-ui:
-    path: /api/swagger
-    tags-sorter: alpha
-    operations-sorter: method
-    disable-swagger-default-url: true
-    display-request-duration: true
-    defaultModelsExpandDepth: -1
-  api-docs:
-    path: /api/api-docs
-  default-consumes-media-type: application/json
-  default-produces-media-type: application/json
-  writer-with-default-pretty-printer: true
 
 management:
   endpoint:
@@ -273,6 +260,7 @@ logging:
   file:
     name: #TBD
 
+# 운영은 API 문서를 공개하지 않는다. (공통 설정의 경로·정렬 값은 쓰이지 않는다)
 springdoc:
   api-docs:
     enabled: false
