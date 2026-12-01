@@ -21,7 +21,6 @@ spring:
   transaction:
     default-timeout: 30
   # 사용 DB 의 접속 정보를 고른다. (board.database.type, 프로파일마다 board.datasource.{mysql|postgresql} 에 둔다)
-  # 운영(prod)은 spring.datasource.* 에 접속 정보를 직접 두므로(Jasypt), URL 이 가리키는 DB 와 -Dusedb 를 맞춰 준다.
   datasource:
     url: ${board.datasource.${board.database.type}.url}
     username: ${board.datasource.${board.database.type}.username}
@@ -229,12 +228,6 @@ spring:
   config:
     activate:
       on-profile: prod
-  # DB 접속 정보 : Jasypt 로 암호화 (실행 시 환경변수 JASYPT_ENCRYPTOR_PASSWORD 필요, JasyptConfig 참고)
-  # URL 이 가리키는 DB 와 -Dusedb 를 맞춘다. 드라이버는 URL 로 정해지므로 적지 않는다.
-  datasource:
-    url: ENC(xlGu5xguhaNp4enk3UbUNkJTfMItEbsqd8fZTOlFoZj2z980XMaGf3XpnFe29/makFXQWkySPHaCHsTSNZadcLGN6RNEnsHQDGiayNJFtl/dWlxtCKFtzP+NOpw6tBV2PE1b9lgnxG5VTBbyImxX3ZaB/Jz8D0086SncFkqdSG0g2+Wdgw0UfNHqzi6+eoVXbQHUehLoy6+YeQrJqQBhUgsKb2IMJNHlQkysE90ZG0o=)
-    username: ENC(qw1qi5Y+F0V+ZPYUcvjnQOz5JTCzY4XbcVkJ3xmbApTQSNSt9ILkakv9r0yEjJiX)
-    password: ENC(KI8edJ26TWXYkOytpgb5/aAAtMacaA1o9nkpbjbQXs7oe5Kae0xBEGmiGoZdOtFO)
 
 # 운영 : 도메인(HTTPS)을 받는 Nginx 가 이 애플리케이션(8080, HTTP)으로 요청을 넘긴다. (README "프로파일별 운영 구성")
 server:
@@ -251,6 +244,16 @@ server:
         secure: true
 
 board:
+  # DB 접속 정보 : Jasypt 로 암호화 (실행 시 환경변수 JASYPT_ENCRYPTOR_PASSWORD 필요, JasyptConfig 참고)
+  datasource:
+    mysql:
+      url: ENC(DNKhCVPyr3OvNB2bfLuAvmWzlwqzMtZI+QazmrHLyvseYaZ0b/Sl0V9AdoHEerCp7zrgowSF2K6g+AdBPPlpm+MXWpa10tFuIVbYRSjTnDm8tDkOANJcIRbK/ChQmXMEGgrmnPNT3dlqXWeCettkLX7PNGHfPr+QH14Yl7jjFqbbO3N+OVPWTqHFdHLMYRMkrfroSZujeCNiynkgMeyXdAYR8s+BetFa4QdoZql2tXc=)
+      username: ENC(EEKLsbAf+uDH3yMyS7IPEwrJPX9IR/R4axNCgXmKk+uKt3JIp6PqeGG/H5wfuvwH)
+      password: ENC(9Rv0Z4ZoUa7EbPTLyg53190yYVwuYxAX2CJGfTDSteAo1Pbynpe64iQdUrsssh7W)
+    postgresql:
+      url: ENC(iZC+ADPHWdQnTasoHH6TZ6kr50eByHymsBbAhOvK0Vz+BvC/reu+n6bhE6ukrpbTxNMVmklaX5eLzi3iHZ62ywILFUXTHcGb6CnmRxiXzKKzdxJ0IE1ba/UE4WKobJlsKIzIJx4d+qjkOrxQ0IjTwg==)
+      username: ENC(csMAzXTGKjZJGRocLZVKoX2ghRaFPheH4T7s1txjG4TaJx6MepN3wjbm9YZIEAy3)
+      password: ENC(t64lYETkNlmaOMjKYscvmnO3c9PB32YKR31SrGWZFI8EdWV7zWAm9pQHnsENCf2P)
   cors:
     allowed-origins: https://board.architeer.pe.kr
   file:
@@ -258,7 +261,7 @@ board:
 
 logging:
   file:
-    name: /app/board/board-prod.log
+    name: /app/board/logs/board-prod.log
 
 # 운영은 API 문서를 공개하지 않는다. (공통 설정의 경로·정렬 값은 쓰이지 않는다)
 springdoc:

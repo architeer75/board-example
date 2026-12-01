@@ -103,4 +103,4 @@ gradle build                     # 또는 mvnw package
 java -jar build/libs/board-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev
 ```
 - http://{서버 주소}:8080 으로 접속한다.
-- prod 도 DB 접속 정보를 Jasypt `ENC(...)` 로 암호화해 `application.yml` 에 둔다. (실행 시 `JASYPT_ENCRYPTOR_PASSWORD` 필요)
+- prod 도 dev 와 같이 `board.datasource.{mysql|postgresql}` 에 Jasypt `ENC(...)` 로 암호화해 둔다. (실행 시 `JASYPT_ENCRYPTOR_PASSWORD` 필요)

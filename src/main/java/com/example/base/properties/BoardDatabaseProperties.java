@@ -16,7 +16,7 @@ import jakarta.validation.constraints.Pattern;
  *         이 값으로 정해지는 것
  *           1. MyBatis 매퍼 XML 위치 : classpath:sqlmap/{type}/**{@literal /}*.xml (MyBatisConfig)
  *              매퍼 인터페이스(Java)는 DB 와 관계없이 하나이고, 같은 namespace·id 의 SQL 을 DB 별 폴더에 따로 둔다.
- *           2. 접속 정보 : spring.datasource.url 등 = board.datasource.{type}.* (운영은 spring.datasource.* 에 직접)
+ *           2. 접속 정보 : spring.datasource.url 등 = board.datasource.{type}.* (local·dev·prod 모두)
  *       - 위 두 곳은 이 값을 폴더·설정 이름으로 그대로 쓰므로 소문자 mysql / postgresql 만 받는다.
  *         다른 값(오타, 대문자 등)이면 매퍼 XML 을 하나도 찾지 못한 채 기동되므로 여기서 검증해 기동을 멈춘다.
  * </pre>
