@@ -3,7 +3,6 @@ build/
 target/
 out/
 src/frontend/node_modules/
-src/frontend/dist/
 *.log
 .DS_Store
 

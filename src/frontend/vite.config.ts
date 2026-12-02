@@ -38,6 +38,12 @@ const adminRedirect: Plugin = {
 
 export default defineConfig({
   plugins: [react(), adminRedirect],
+  build: {
+    // 빌드 결과는 소스 폴더가 아닌 프로젝트 build/frontend 에 만든다. (Gradle·Maven 이 여기서 jar 의 static 으로 복사)
+    outDir: '../../build/frontend',
+    // outDir 이 Vite 루트(src/frontend) 밖이라 기본값으로는 이전 결과를 지우지 않으므로 명시한다.
+    emptyOutDir: true,
+  },
   server: {
     port: 9090,
     // 9090 을 다른 프로그램이 쓰고 있으면 다른 포트로 바꾸지 않고 실패한다. (백엔드 CORS 허용 origin 이 9090 이다)

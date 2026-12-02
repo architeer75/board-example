@@ -163,11 +163,13 @@ spotless {
 
 /*
  * Frontend(React) 빌드 통합
- *  gradle build  : npmInstall -> npmBuild -> src/frontend/dist 를 jar 의 static 으로 포함
+ *  gradle build  : npmInstall -> npmBuild -> build/frontend 를 jar 의 static 으로 포함
  *  화면 소스는 src/frontend (Java 소스 src/main 과 구분한다. src/main/frontend 는 백엔드 소스로 오해하기 쉽다)
  *  -PskipFrontend: 백엔드만 빌드할 때 사용
  */
 def frontendDir = file('src/frontend')
+// 화면 빌드 결과 위치 (vite.config.ts 의 build.outDir 과 같아야 한다)
+def frontendDistDir = layout.buildDirectory.dir('frontend')
 def isWindows = org.gradle.internal.os.OperatingSystem.current().isWindows()
 
 def resolveNodeHome = {
@@ -205,21 +207,17 @@ tasks.register('npmInstall', Exec) {
 }
 
 tasks.register('npmBuild', Exec) {
-    description = 'React 소스를 빌드하여 src/frontend/dist 생성'
+    description = 'React 소스를 빌드하여 build/frontend 생성'
     dependsOn 'npmInstall'
     inputs.dir(new File(frontendDir, 'src'))
     inputs.files(fileTree(frontendDir) { include 'index.html', 'package.json', 'vite.config.ts', 'tsconfig*.json', '.env*' })
-    outputs.dir(new File(frontendDir, 'dist'))
+    outputs.dir(frontendDistDir)
     configureNpm(it, ['run', 'build'])
 }
 
 tasks.named('processResources') {
     dependsOn 'npmBuild'
-    from(new File(frontendDir, 'dist')) {
+    from(frontendDistDir) {
         into 'static'
     }
-}
-
-tasks.named('clean') {
-    delete new File(frontendDir, 'dist')
 }

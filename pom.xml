@@ -44,6 +44,8 @@
 
 		<rule.config.dir>${project.basedir}/rule-config</rule.config.dir>
 		<frontend.dir>${project.basedir}/src/frontend</frontend.dir>
+		<!-- 화면 빌드 결과 위치 (vite.config.ts 의 build.outDir 과 같아야 한다) -->
+		<frontend.dist.dir>${project.basedir}/build/frontend</frontend.dist.dir>
 		<!-- -DskipFrontend : 백엔드만 빌드 (gradle -PskipFrontend 와 동일) -->
 		<skipFrontend>false</skipFrontend>
 	</properties>
@@ -363,8 +365,8 @@
 
 			<!--
 			  Frontend(React) 빌드 통합
-			   generate-resources : npm install -> npm run build (src/frontend/dist 생성)
-			   process-resources  : src/frontend/dist 를 jar 의 static 으로 복사
+			   generate-resources : npm install -> npm run build (build/frontend 생성)
+			   process-resources  : build/frontend 를 jar 의 static 으로 복사
 			-->
 			<plugin>
 				<groupId>org.codehaus.mojo</groupId>
@@ -419,7 +421,7 @@
 							<outputDirectory>${project.build.outputDirectory}/static</outputDirectory>
 							<resources>
 								<resource>
-									<directory>${frontend.dir}/dist</directory>
+									<directory>${frontend.dist.dir}</directory>
 								</resource>
 							</resources>
 						</configuration>
@@ -427,14 +429,14 @@
 				</executions>
 			</plugin>
 
-			<!-- mvn clean 시 src/frontend/dist 도 삭제 -->
+			<!-- mvn clean 시 build/frontend 도 삭제 -->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-clean-plugin</artifactId>
 				<configuration>
 					<filesets>
 						<fileset>
-							<directory>${frontend.dir}/dist</directory>
+							<directory>${frontend.dist.dir}</directory>
 						</fileset>
 					</filesets>
 				</configuration>
