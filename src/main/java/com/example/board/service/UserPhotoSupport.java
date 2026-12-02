@@ -28,7 +28,7 @@ import com.example.base.properties.BoardUserPhotoProperties;
  * <pre>
  *     회원 사진(TB_BOARD_USER.PHOTO, MEDIUMBLOB) 도우미
  *       - 기본 사진 : 사진을 올리지 않은 회원에게 넣는 사람 실루엣 그림 (classpath:image/default-photo.png)
- *         화면(frontend/src/assets/images/default-photo.png)도 같은 파일을 쓴다. (frontend/tools/make_default_photo.py)
+ *         화면(src/frontend/src/assets/images/default-photo.png)도 같은 파일을 쓴다. (src/frontend/tools/make_default_photo.py)
  *       - 올린 사진 검증 : 크기(board.user.photo.max-size) → 확장자(.png / .jpg / .jpeg) → 내용(파일 앞부분의 시그니처)
  *         → 이미지로 읽히는지(ImageIO 로 가로·세로 크기만 읽는다) 순서로 검사한다.
  *         확장자와 브라우저가 보낸 Content-Type 은 사용자가 마음대로 바꿀 수 있으므로 내용까지 확인한다.
@@ -44,6 +44,7 @@ import com.example.base.properties.BoardUserPhotoProperties;
  * DATE              AUTHOR              NOTE
  * -----------------------------------------------------------
  * 2026.11.28        iwlee               최초 생성
+ * 2026.12.02        iwlee               화면 소스 경로 변경 (frontend → src/frontend)
  * </pre>
  */
 @Component

@@ -6,7 +6,7 @@
 ###     비밀번호 : 공백 없이 8~100자, 영문과 숫자 포함 / 사용자 이름 2~50자 / 이메일 형식
 ###   - 주소는 도로명주소 검색(test-api-zipcode.http) 결과의 roadAddrMgtNo 와 상세 주소만 보낸다.
 ###     우편번호·기본 주소는 서버가 TB_ZIPCODE 에서 찾아 채운다.
-###   - 회원 사진(05)은 저장소의 기본 사진 파일(frontend/src/assets/images/default-photo.png)을 올려 본다.
+###   - 회원 사진(05)은 저장소의 기본 사진 파일(src/frontend/src/assets/images/default-photo.png)을 올려 본다.
 ###     내 사진으로 시험하려면 파일 경로와 filename 만 바꾼다. (PNG·JPG, 최대 10MB)
 ###   - 실행할 때마다 회원이 두 명(02-01, 02-10) 가입된다. 지우려면 (본인을 등록자·수정자로 참조하므로 먼저 등록자·수정자를 바꾼다)
 ###       UPDATE TB_BOARD_USER SET CREATED_BY = 'system', UPDATED_BY = NULL WHERE USER_ID LIKE 'apitest%';
@@ -226,7 +226,7 @@ Content-Disposition: form-data; name="roadAddrMgtNo"
 Content-Disposition: form-data; name="photo"; filename="me.png"
 Content-Type: image/png
 
-< ./frontend/src/assets/images/default-photo.png
+< ../../src/frontend/src/assets/images/default-photo.png
 --BoardBoundary--
 
 > {%
@@ -512,7 +512,7 @@ Content-Type: multipart/form-data; boundary=BoardBoundary
 Content-Disposition: form-data; name="photo"; filename="me.png"
 Content-Type: image/png
 
-< ./frontend/src/assets/images/default-photo.png
+< ../../src/frontend/src/assets/images/default-photo.png
 --BoardBoundary--
 
 
@@ -524,7 +524,7 @@ Content-Type: multipart/form-data; boundary=BoardBoundary
 Content-Disposition: form-data; name="photo"; filename="me.gif"
 Content-Type: image/gif
 
-< ./frontend/src/assets/images/default-photo.png
+< ../../src/frontend/src/assets/images/default-photo.png
 --BoardBoundary--
 
 
@@ -536,7 +536,7 @@ Content-Type: multipart/form-data; boundary=BoardBoundary
 Content-Disposition: form-data; name="file"; filename="me.png"
 Content-Type: image/png
 
-< ./frontend/src/assets/images/default-photo.png
+< ../../src/frontend/src/assets/images/default-photo.png
 --BoardBoundary--
 
 

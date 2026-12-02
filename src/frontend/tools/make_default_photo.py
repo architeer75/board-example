@@ -1,6 +1,6 @@
 """회원 기본 사진(사람 실루엣) PNG 를 만든다. 사진을 올리지 않은 회원의 TB_BOARD_USER.PHOTO 에 들어간다.
 
-사용법 (frontend 폴더에서 실행, Pillow 필요: pip install pillow)
+사용법 (src/frontend 폴더에서 실행, Pillow 필요: pip install pillow)
     python tools/make_default_photo.py                    # → 아래 두 곳에 같은 파일을 쓴다.
     python tools/make_default_photo.py preview.png        # 지정한 한 곳에만 쓴다.
 
@@ -14,7 +14,7 @@ import sys
 from PIL import Image, ImageDraw
 
 OUTS = sys.argv[1:] or [
-    '../src/main/resources/image/default-photo.png',   # 서버 : UserPhotoSupport.DEFAULT_PHOTO
+    '../main/resources/image/default-photo.png',       # 서버 : UserPhotoSupport.DEFAULT_PHOTO
     'src/assets/images/default-photo.png',             # 화면 : components/UserPhoto.tsx
 ]
 W, H = 300, 400             # 출력 크기 (증명 사진 3:4)

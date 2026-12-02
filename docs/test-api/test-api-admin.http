@@ -332,7 +332,7 @@ Content-Type: multipart/form-data; boundary=BoardBoundary
 Content-Disposition: form-data; name="photo"; filename="photo.png"
 Content-Type: image/png
 
-< ./frontend/src/assets/images/default-photo.png
+< ../../src/frontend/src/assets/images/default-photo.png
 --BoardBoundary--
 
 > {%

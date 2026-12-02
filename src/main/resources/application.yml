@@ -159,7 +159,7 @@ board:
       username: board_user
       password: p@ssW0rd
   cors:
-    # 프론트엔드 개발 서버 (frontend/vite.config.ts 의 server.port)
+    # 프론트엔드 개발 서버 (src/frontend/vite.config.ts 의 server.port)
     allowed-origins: http://localhost:9090,http://127.0.0.1:9090
   file:
     # 운영체제와 관계없이 사용자 홈 아래에 저장한다. (환경변수 BOARD_UPLOAD_DIR 로 변경 가능)
@@ -210,7 +210,7 @@ board:
       username: ENC(pOd5QJWgvO+5KGo3KMMwR06e0y3Bj3KbTwjjQ6aJSkPr8PgM3YhNRzyq71q7JicQ)
       password: ENC(ZrMcv9FOxsCNoZGWTGA7kEeOZAJTtZp2fF8fTkNX9dONiYkWdsgoHw8bp8GLqzB3)
   cors:
-    # 프론트엔드 개발 서버 (frontend/vite.config.ts 의 server.port)
+    # 프론트엔드 개발 서버 (src/frontend/vite.config.ts 의 server.port)
     allowed-origins: http://localhost:9090,http://127.0.0.1:9090
   file:
     # 운영체제와 관계없이 사용자 홈 아래에 저장한다. (환경변수 BOARD_UPLOAD_DIR 로 변경 가능)

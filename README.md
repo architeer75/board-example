@@ -68,8 +68,9 @@ board-example/
 │   ├─ sqlmap/           SQL 매퍼 XML (mysql/, postgresql/)
 │   └─ message/          다국어 메시지
 ├─ src/test/        단위 테스트 (JUnit 5, Mockito)
-├─ frontend/        React 화면
-│   └─ src/         api/ (API 호출), pages/ (화면), components/ (공통 부품), types/, utils/
+├─ src/frontend/    React 화면 (백엔드 src/main 과 나란히 둔다. src/main/frontend 는 백엔드 소스로 오해하기 쉽다)
+│   ├─ src/         api/ (API 호출), pages/ (화면), components/ (공통 부품), types/, utils/
+│   └─ tools/       이미지 생성 스크립트 (로딩 표시, 회원 기본 사진)
 ├─ docs/            상세 문서 (기능 명세, 운영 구성, 개발 가이드)
 │   └─ test-api/    API 테스트 (IntelliJ HTTP Client, .http)
 ├─ rule-config/     Checkstyle·포맷터 규칙
@@ -90,7 +91,7 @@ board-example/
    - PostgreSQL 을 쓰려면 VM 옵션에 `-Dusedb=postgresql` 을 준다. (없으면 MySQL)
 2. 프론트엔드 실행
    ```
-   cd frontend
+   cd src/frontend
    npm ci
    npm run dev
    ```

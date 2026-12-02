@@ -43,7 +43,7 @@
 		<exec-maven-plugin.version>3.6.0</exec-maven-plugin.version>
 
 		<rule.config.dir>${project.basedir}/rule-config</rule.config.dir>
-		<frontend.dir>${project.basedir}/frontend</frontend.dir>
+		<frontend.dir>${project.basedir}/src/frontend</frontend.dir>
 		<!-- -DskipFrontend : 백엔드만 빌드 (gradle -PskipFrontend 와 동일) -->
 		<skipFrontend>false</skipFrontend>
 	</properties>
@@ -334,6 +334,10 @@
 						<includes>
 							<include>src/**/*.java</include>
 						</includes>
+						<!-- 화면 소스(node_modules 포함)는 Java 가 아니므로 찾지 않는다. -->
+						<excludes>
+							<exclude>src/frontend/**</exclude>
+						</excludes>
 						<eclipse>
 							<file>${rule.config.dir}/naver-eclipse-formatter.xml</file>
 						</eclipse>
@@ -359,8 +363,8 @@
 
 			<!--
 			  Frontend(React) 빌드 통합
-			   generate-resources : npm install -> npm run build (frontend/dist 생성)
-			   process-resources  : frontend/dist 를 jar 의 static 으로 복사
+			   generate-resources : npm install -> npm run build (src/frontend/dist 생성)
+			   process-resources  : src/frontend/dist 를 jar 의 static 으로 복사
 			-->
 			<plugin>
 				<groupId>org.codehaus.mojo</groupId>
@@ -423,7 +427,7 @@
 				</executions>
 			</plugin>
 
-			<!-- mvn clean 시 frontend/dist 도 삭제 -->
+			<!-- mvn clean 시 src/frontend/dist 도 삭제 -->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-clean-plugin</artifactId>

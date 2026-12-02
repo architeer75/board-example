@@ -1,6 +1,6 @@
 """Windows 부팅 화면 스타일의 원형 점 스피너 GIF(API 요청 중 로딩 표시)를 만든다.
 
-사용법 (frontend 폴더에서 실행, Pillow 필요: pip install pillow)
+사용법 (src/frontend 폴더에서 실행, Pillow 필요: pip install pillow)
     python tools/make_loading_gif.py                      # → src/assets/images/loading.gif (96px)
     python tools/make_loading_gif.py preview.gif 240      # 크게 미리보기
 

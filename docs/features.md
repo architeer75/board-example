@@ -57,7 +57,7 @@
 
 ## 어드민 (관리자 화면, /admin)
 - 주소 : http://localhost:9090/admin (운영 jar 는 http://localhost:8080/admin). 화면은 HashRouter 라 실제 주소는 `/#/admin` 이며,
-  `/admin` 으로 들어오면 개발 서버(`frontend/vite.config.ts` 의 `board-admin-redirect`)와 백엔드(`WebConfig.addViewControllers`)가 `/#/admin` 으로 보낸다.
+  `/admin` 으로 들어오면 개발 서버(`src/frontend/vite.config.ts` 의 `board-admin-redirect`)와 백엔드(`WebConfig.addViewControllers`)가 `/#/admin` 으로 보낸다.
 - 관리자 로그인 (`#/admin/login`) : 관리자(`USER_ROLE = ADMIN`)만 로그인할 수 있다. 일반 사용자는 비밀번호가 맞아도 403 `ADMIN_ONLY` 이고 세션을 만들지 않는다.
   - API : `POST /api/auth/v1/admin/login` `{ "userId": "system", "password": "1" }` (검증 순서는 일반 로그인과 같고 마지막에 권한을 본다)
   - 일반 로그인 화면(`#/login`)의 `로그인`과 `회원 가입` 사이에 있는 적색 `관리자 로그인` 버튼으로도 들어온다. (`#/admin` → 관리자 로그인 화면)
@@ -66,10 +66,10 @@
   - 자동 로그인(로그인 상태 유지)으로 들어온 관리자도 관리자 로그인 화면에서 비밀번호를 다시 입력해야 한다. (어드민 API 는 403 `ADMIN_REAUTH_REQUIRED`)
   - `ID 기억하기` 는 일반 로그인과 따로 기억한다. (localStorage `board.rememberedAdminLoginId`)
 - 화면 구성 : 머리글 + 왼쪽 메뉴(LNB : 게시글 관리, 사용자 관리) + 오른쪽 내용. 첫 화면은 게시글 관리다. 스마트폰 폭에서는 메뉴가 머리글 아래 가로 탭이 된다.
-  - 메뉴를 추가하면 `frontend/src/components/admin/AdminLayout.tsx` 의 `MENUS`, `App.tsx` 의 `/admin` 하위 라우트, `screens.ts` 를 함께 고친다.
+  - 메뉴를 추가하면 `src/frontend/src/components/admin/AdminLayout.tsx` 의 `MENUS`, `App.tsx` 의 `/admin` 하위 라우트, `screens.ts` 를 함께 고친다.
 - 게시글 관리 (`#/admin/posts`, `pages/admin/AdminPostListPage.tsx`) : 일반 게시판 목록과 같은 목록·검색·정렬·열 너비 조절에
   관리자 기능(엑셀 업로드·양식 다운로드, 엑셀 다운로드, 체크박스 여러 건 삭제)을 더한 화면이다. 일반 게시판 목록(`PostListPage.tsx`)에서는 이 기능을 뺐다.
-  - 게시글 상세·글쓰기·글 수정은 일반 게시판과 같은 화면을 어드민 주소(`#/admin/posts/{id}`, `/new`, `/{id}/edit`)로 쓴다. (`frontend/src/utils/area.ts`)
+  - 게시글 상세·글쓰기·글 수정은 일반 게시판과 같은 화면을 어드민 주소(`#/admin/posts/{id}`, `/new`, `/{id}/edit`)로 쓴다. (`src/frontend/src/utils/area.ts`)
     어드민에서는 다른 사람의 글·댓글도 수정·삭제할 수 있고, 댓글이 달린 글·하위 댓글이 있는 댓글도 삭제할 수 있다.
   - 작성자 이름을 누르면 사용자 관리 상세로 간다.
 - 어드민 API `/api/admin/**` 는 관리자만 호출할 수 있다. (`AdminInterceptor`, 로그인 안 됨 401, 일반 사용자 403 `ADMIN_ONLY`)
@@ -104,7 +104,7 @@
   권한·상태 저장과 따로 바로 저장한다. 규칙은 개인정보 수정의 사진과 같다. (아래 "회원 사진" 절)
   - API : `PUT /api/admin/v1/users/{userId}/photo` (multipart, `photo` 파트), `DELETE /api/admin/v1/users/{userId}/photo` (기본 사진으로)
 - 구현 : `com.example.board` (`AdminController`, `AdminService`/`AdminServiceImpl`, `AdminMapper`(`sqlmap/{mysql,postgresql}/board/AdminMapper.xml`),
-  `AdminVo`, `AdminSearchVo`, `AdminUpdateVo`) / 화면 `frontend/src/pages/admin/AdminUserListPage.tsx`, `AdminUserDetailPage.tsx`
+  `AdminVo`, `AdminSearchVo`, `AdminUpdateVo`) / 화면 `src/frontend/src/pages/admin/AdminUserListPage.tsx`, `AdminUserDetailPage.tsx`
 
 ## 회원 가입 / 회원 정보 / 개인정보 수정
 - 로그인 화면의 `로그인`·`관리자 로그인` 버튼 오른쪽 `회원 가입` → 남아 있는 로그인 세션을 먼저 없애고(`POST /api/auth/v1/logout`) 회원 가입 화면(`#/signup`)으로 간다.
@@ -146,7 +146,7 @@
     검색 대상은 서울·경기뿐이다. (`TB_ZIPCODE`·`TB_ZIPCODE_JIBUN`·`TB_ZIPCODE_LEGAL_DONG` 모두 서울·경기 외 시도를 지웠다)
 - 구현 : `UserController`, `UserService`/`UserServiceImpl`, `UserMapper`(`sqlmap/{mysql,postgresql}/board/UserMapper.xml`), `UserSignupVo`, `MyInfoUpdateVo`, `UserVo`,
   `ZipcodeController`, `ZipcodeService`/`ZipcodeServiceImpl`, `ZipcodeMapper`, `ZipcodeKeyword`, `ZipcodeVo`
-  / 화면 `frontend/src/pages/SignupPage.tsx`, `UserDetailPage.tsx`, `MyInfoPage.tsx`, `frontend/src/components/AddressSearchModal.tsx`
+  / 화면 `src/frontend/src/pages/SignupPage.tsx`, `UserDetailPage.tsx`, `MyInfoPage.tsx`, `src/frontend/src/components/AddressSearchModal.tsx`
 
 ## 회원 사진 (MySQL BLOB CRUD 예제)
 - 회원마다 증명 사진 한 장을 `TB_BOARD_USER.PHOTO` 에 파일 내용 그대로 저장한다. 로그인한 사용자는 다른 회원의 사진도 본다.
@@ -154,7 +154,7 @@
   사진 한도 10MB 가 들어가는 가장 작은 형식을 쓴다. (`BLOB` 은 사진 한 장도 넘치기 쉽고 `LONGBLOB` 은 한도가 쓸데없이 크다)
   사진을 올리지 않으면 기본 사진을 넣으므로 늘 값이 있다. BLOB 은 기본값을 둘 수 없어 애플리케이션이 넣는다.
 - 기본 사진 : 사람 실루엣만 그린 300×400 PNG(약 3KB). 서버 `src/main/resources/image/default-photo.png` 와 화면
-  `frontend/src/assets/images/default-photo.png` 는 같은 파일이며 `frontend/tools/make_default_photo.py` 로 함께 다시 만든다.
+  `src/frontend/src/assets/images/default-photo.png` 는 같은 파일이며 `src/frontend/tools/make_default_photo.py` 로 함께 다시 만든다.
 - 규칙 : PNG·JPG(`.png` `.jpg` `.jpeg`)만, 최대 10MB(`board.user.photo.max-size`).
   서버는 크기 → 확장자 → 파일 앞부분 시그니처(PNG `89 50 4E 47 …`, JPEG `FF D8 FF`) → ImageIO 로 가로·세로를 읽을 수 있는지 순서로 검사한다.
   (확장자·Content-Type 은 바꿔 보낼 수 있으므로 내용까지 본다) 형식 오류 400 `PHOTO_INVALID_TYPE`, 크기 초과 413 `PHOTO_SIZE_EXCEEDED`.
@@ -185,7 +185,7 @@
 - 구현: `com.example.base.filter.TraceIdFilter` (가장 먼저 실행되는 서블릿 필터), MDC 키 `traceId`, 로그 패턴 `logback-spring.xml`
 - 요청 밖의 로그(기동, 스케줄러 등)는 `[-]` 로 찍힌다. `@Async` 등 다른 스레드에는 자동으로 전달되지 않는다.
 - API 요청/응답 로그(`HttpInterceptor`): `[API Request] >>>>>` / `[API Response] <<<<` 블록에 화면 ID(요청 헤더 `X-Screen-Id`, 있을 때만), 사용자 ID, 요청 IP, 응답 상태, 소요 시간을 남긴다. 오류 응답도 남으며 Swagger 경로는 제외한다.
-  - 화면 ID 는 프론트엔드가 현재 화면 경로로 정해 모든 API 요청에 자동으로 붙인다 (`frontend/src/screens.ts`):
+  - 화면 ID 는 프론트엔드가 현재 화면 경로로 정해 모든 API 요청에 자동으로 붙인다 (`src/frontend/src/screens.ts`):
     `LOGIN`, `USER-SIGNUP`, `USER-DETAIL`, `USER-MY-INFO`, `BOARD-LIST`, `BOARD-POST-NEW`, `BOARD-POST-EDIT`, `BOARD-POST-REPLY`, `BOARD-POST-SECRET`, `BOARD-DETAIL`,
     어드민 `ADMIN-LOGIN`, `ADMIN-HOME`, `ADMIN-POST-LIST`, `ADMIN-POST-NEW`, `ADMIN-POST-EDIT`, `ADMIN-POST-REPLY`, `ADMIN-POST-SECRET`, `ADMIN-POST-DETAIL`, `ADMIN-USER-LIST`, `ADMIN-USER-DETAIL`.
     화면을 추가하면 이 목록에도 추가한다.
@@ -194,10 +194,10 @@
 - 화면에서 백엔드 REST API 를 호출하는 동안 화면 가운데에 원형 점 애니메이션(Windows 부팅 화면 스타일 GIF)을 보여 준다. 일반 게시판·어드민 공통이다.
   - 0.3초 안에 끝나는 요청에는 보이지 않고(빠른 응답마다 깜빡이지 않도록), 한 번 보이면 0.4초는 유지한다.
   - 여러 요청이 겹치면 모두 끝날 때 사라진다. 표시 중에는 화면을 반투명하게 덮어 같은 버튼을 다시 누를 수 없다.
-- 구현 : `frontend/src/api/client.ts` 의 axios 인터셉터가 요청 수를 세고(`api/loading.ts`), `components/GlobalLoading.tsx` 가 보여 준다.
+- 구현 : `src/frontend/src/api/client.ts` 의 axios 인터셉터가 요청 수를 세고(`api/loading.ts`), `components/GlobalLoading.tsx` 가 보여 준다.
   - 띄우지 않을 요청은 axios 설정에 `showLoading: false` 를 준다. (엑셀 업로드는 자체 진행률 창이 있어 띄우지 않는다)
-- 이미지 : `frontend/src/assets/images/loading.gif` (96px, 흰 배경, 60프레임 1.8초 반복, 사이트 강조색 그라데이션)
-  - `frontend/tools/make_loading_gif.py` 로 만든다. 크기·색·속도를 바꾸려면 스크립트 상단 값을 고쳐 `python tools/make_loading_gif.py` (frontend 폴더, Pillow 필요)
+- 이미지 : `src/frontend/src/assets/images/loading.gif` (96px, 흰 배경, 60프레임 1.8초 반복, 사이트 강조색 그라데이션)
+  - `src/frontend/tools/make_loading_gif.py` 로 만든다. 크기·색·속도를 바꾸려면 스크립트 상단 값을 고쳐 `python tools/make_loading_gif.py` (src/frontend 폴더, Pillow 필요)
 
 ## 붙박이글 (공지 고정)
 - 붙박이글은 관리자만 등록·지정한다. 어드민 게시글 관리의 글쓰기·글 수정 화면에서 `붙박이글로 등록` 을 체크하면 목록의 모든 페이지 맨 위에 고정된다. (번호 칸에 `공지` 표시)
@@ -314,7 +314,7 @@
   - 100건은 1초 안에 끝나므로 진행 막대가 금방 찬다. batch-size 를 줄이면 더 잘게 갱신된다.
 - API: `GET /api/board/v1/posts/excel/template` (양식), `POST /api/board/v1/posts/excel/upload` (multipart `file`)
 - 구현: `ExcelUtils.read` / `ExcelUtils.template` (+ `@ExcelColumn(comment)`), 업로드 VO `BoardPostExcelVo`, `MyBatisBatchExecutor`, `NdjsonProgressStream`
-  (읽기 라이브러리 `org.dhatim:fastexcel-reader`), 화면 `frontend/src/components/ExcelUpload.tsx`
+  (읽기 라이브러리 `org.dhatim:fastexcel-reader`), 화면 `src/frontend/src/components/ExcelUpload.tsx`
 - 테스트용 엑셀 파일: `src/test/resources/excel/upload/` (정상·오류 사례별 파일과 예상 결과는 그 폴더의 `README.md`)
 
 ## 첨부 파일

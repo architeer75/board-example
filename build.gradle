@@ -150,6 +150,8 @@ spotless {
     lineEndings = com.diffplug.spotless.LineEnding.UNIX
     java {
         target 'src/**/*.java'
+        // 화면 소스(node_modules 포함)는 Java 가 아니므로 찾지 않는다. (파일이 많아 검사가 느려진다)
+        targetExclude 'src/frontend/**'
         eclipse().configFile(new File(ruleConfigDir, 'naver-eclipse-formatter.xml'))
         // [import-grouping] static, java, javax, org, net, com, 기타, com.nhncorp, com.navercorp, com.naver
         importOrder('\\#', 'java', 'javax', 'org', 'net', 'com', '', 'com.nhncorp', 'com.navercorp', 'com.naver')
@@ -161,10 +163,11 @@ spotless {
 
 /*
  * Frontend(React) 빌드 통합
- *  gradle build  : npmInstall -> npmBuild -> frontend/dist 를 jar 의 static 으로 포함
+ *  gradle build  : npmInstall -> npmBuild -> src/frontend/dist 를 jar 의 static 으로 포함
+ *  화면 소스는 src/frontend (Java 소스 src/main 과 구분한다. src/main/frontend 는 백엔드 소스로 오해하기 쉽다)
  *  -PskipFrontend: 백엔드만 빌드할 때 사용
  */
-def frontendDir = file('frontend')
+def frontendDir = file('src/frontend')
 def isWindows = org.gradle.internal.os.OperatingSystem.current().isWindows()
 
 def resolveNodeHome = {
@@ -195,14 +198,14 @@ def configureNpm = { Exec task, List<String> npmArgs ->
 }
 
 tasks.register('npmInstall', Exec) {
-    description = 'frontend 의존 모듈 설치'
+    description = 'src/frontend 의존 모듈 설치'
     inputs.files(new File(frontendDir, 'package.json'), new File(frontendDir, 'package-lock.json'))
     outputs.dir(new File(frontendDir, 'node_modules'))
     configureNpm(it, ['install'])
 }
 
 tasks.register('npmBuild', Exec) {
-    description = 'React 소스를 빌드하여 frontend/dist 생성'
+    description = 'React 소스를 빌드하여 src/frontend/dist 생성'
     dependsOn 'npmInstall'
     inputs.dir(new File(frontendDir, 'src'))
     inputs.files(fileTree(frontendDir) { include 'index.html', 'package.json', 'vite.config.ts', 'tsconfig*.json', '.env*' })
