@@ -27,7 +27,7 @@ function SiteHeader() {
     <header className="site-header">
       <div className="container header-row">
         <Link to="/" className="site-title">
-          <img src={logoImg} alt="자유게시판" width={132} height={28} />
+          <img src={logoImg} alt="샘플 게시판" width={132} height={28} />
         </Link>
         {user && (
           <div className="header-user">

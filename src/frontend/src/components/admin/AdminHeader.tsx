@@ -11,7 +11,7 @@ export default function AdminHeader() {
     <header className="site-header admin-header">
       <div className="admin-header-row header-row">
         <Link to={ADMIN_BASE} className="site-title admin-title">
-          <img src={logoImg} alt="자유게시판" width={132} height={28} />
+          <img src={logoImg} alt="샘플 게시판" width={132} height={28} />
           <span className="admin-badge">관리자</span>
         </Link>
         {user && isAdmin && (
