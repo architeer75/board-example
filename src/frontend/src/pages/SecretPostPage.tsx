@@ -4,7 +4,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { verifySecretPassword } from '../api/boardApi';
 import { toErrorMessage } from '../api/client';
 import lockImg from '../assets/images/lock.svg';
-import { SECRET_PASSWORD_HINT, SECRET_PASSWORD_PATTERN } from '../types/board';
+import { SECRET_PASSWORD_PATTERN } from '../types/board';
 import { useBoardPaths } from '../utils/area';
 
 /**
@@ -35,8 +35,8 @@ export default function SecretPostPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    // 네 자리를 다 입력하기 전에는 확인 버튼이 꺼져 있다. (Enter 로 제출해도 무시)
     if (!SECRET_PASSWORD_PATTERN.test(password)) {
-      setError(SECRET_PASSWORD_HINT);
       return;
     }
     setSubmitting(true);
@@ -55,7 +55,6 @@ export default function SecretPostPage() {
     <form className="secret-gate" onSubmit={handleSubmit}>
       <img src={lockImg} alt="" width={56} height={56} className="secret-gate-icon" />
       <h1>비밀글입니다</h1>
-      <p className="muted">작성자가 비밀번호를 설정한 글입니다. 비밀번호를 입력해야 내용을 볼 수 있습니다.</p>
       <label className="secret-gate-field">
         비밀번호
         <input
@@ -65,11 +64,9 @@ export default function SecretPostPage() {
           maxLength={4}
           value={password}
           onChange={change}
-          placeholder="숫자 네 자리"
           autoFocus
         />
       </label>
-      <span className="field-help">{SECRET_PASSWORD_HINT}</span>
       {error && (
         <p className="form-error" role="alert">
           {error}
@@ -80,7 +77,7 @@ export default function SecretPostPage() {
           이전 화면
         </button>
         <span className="spacer" />
-        <button type="submit" className="btn primary" disabled={submitting}>
+        <button type="submit" className="btn primary" disabled={submitting || !SECRET_PASSWORD_PATTERN.test(password)}>
           확인
         </button>
       </div>

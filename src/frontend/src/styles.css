@@ -739,6 +739,17 @@ input:disabled {
   line-height: 1;
 }
 
+/* 프로필 사진 링크 (작성자 회원 정보로 이동) */
+.comment-avatar-link {
+  flex: none;
+  display: block;
+  border-radius: 14px;
+}
+
+.comment-avatar-link:hover .comment-avatar {
+  opacity: 0.85;
+}
+
 img.comment-avatar {
   object-fit: cover;
   object-position: center 20%;
@@ -936,6 +947,26 @@ img.comment-avatar {
   height: 16px;
   margin: 0;
   padding: 0;
+}
+
+/* 로그인 화면 : 게시글 목록 화면(15건)과 비슷한 높이로 세로 가운데에 둔다. 위에 게시판 그림. */
+.login-form.login-page {
+  max-width: 400px;
+  min-height: 860px;
+  margin: 0 auto;
+  justify-content: center;
+}
+
+.login-image {
+  display: block;
+  width: 100%;
+  max-width: 400px;
+  height: auto;
+  margin: 0 auto 8px;
+}
+
+.login-page .login-actions {
+  margin-top: 18px;
 }
 
 .login-notice {
@@ -1739,6 +1770,11 @@ img.comment-avatar {
   .user-detail,
   .login-form {
     margin: 12px auto;
+  }
+
+  /* 스마트폰에서는 목록 높이에 맞추지 않고 내용만큼만 쓴다. */
+  .login-form.login-page {
+    min-height: 0;
   }
 
   .user-info {

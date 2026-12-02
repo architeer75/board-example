@@ -6,6 +6,7 @@ import { toErrorMessage } from '../api/client';
 import type { LoginRedirectState } from '../auth/AuthContext';
 import { useAuth } from '../auth/AuthContext';
 import { getRememberedLoginId, saveRememberedLoginId } from '../auth/loginDefaults';
+import boardImg from '../assets/images/login-board.svg';
 
 /**
  * 로그인 화면
@@ -65,8 +66,8 @@ export default function LoginPage() {
   };
 
   return (
-    <form className="login-form" onSubmit={handleSubmit}>
-      <h1>로그인</h1>
+    <form className="login-form login-page" onSubmit={handleSubmit}>
+      <img src={boardImg} alt="게시판" className="login-image" width={400} height={300} />
 
       {redirect.message && !error && (
         <p className="login-notice" role="status">

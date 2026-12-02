@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { MAX_COMMENT_DEPTH } from '../types/board';
 import type { BoardComment } from '../types/board';
+import { useBoardPaths, writerLinkTitle } from '../utils/area';
 import { formatDateTime } from '../utils/format';
 import { userPhotoUrl } from '../utils/photo';
 import CommentForm from './CommentForm';
@@ -74,13 +76,24 @@ export default function CommentItem({
   const mine = !!user && user.userId.toLowerCase() === comment.createdBy.toLowerCase();
   // 어드민 화면의 관리자는 하위 댓글이 있어도 하위 댓글과 함께 삭제할 수 있다.
   const deleteBlocked = hasReplies && !adminMode;
+  // 프로필 사진·이름을 누르면 작성자 회원 정보로 간다. (어드민 화면이면 사용자 관리 상세)
+  const paths = useBoardPaths();
+  const writerPath = paths.user(comment.createdBy);
+  const writerTitle = writerLinkTitle(paths.admin);
 
   return (
     <li className={comment.depth > 1 ? 'comment reply' : 'comment'} style={{ '--depth': comment.depth } as CSSProperties}>
-      <CommentAvatar comment={comment} />
+      {/* 이름 링크와 같은 곳으로 가므로 사진 링크는 Tab 이동·스크린 리더에서 뺀다. */}
+      <Link to={writerPath} className="comment-avatar-link" title={writerTitle} tabIndex={-1} aria-hidden="true">
+        <CommentAvatar comment={comment} />
+      </Link>
 
       <div className="comment-main">
-        <strong className="comment-writer">{comment.writer}</strong>
+        <strong className="comment-writer">
+          <Link to={writerPath} className="writer-link" title={writerTitle}>
+            {comment.writer}
+          </Link>
+        </strong>
 
         {editing ? (
           <CommentForm

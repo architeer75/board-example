@@ -45,6 +45,11 @@ export function boardPaths(admin: boolean): BoardPaths {
   };
 }
 
+/** 작성자 이름·사진 링크(회원 정보로 이동)의 풍선 도움말 */
+export function writerLinkTitle(admin: boolean): string {
+  return admin ? '사용자 관리에서 보기' : '회원 정보 보기';
+}
+
 /** 현재 화면 영역의 게시판 주소 */
 export function useBoardPaths(): BoardPaths {
   const { pathname } = useLocation();

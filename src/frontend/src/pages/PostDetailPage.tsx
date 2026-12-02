@@ -8,7 +8,7 @@ import type { Post } from '../types/board';
 import attachImg from '../assets/images/attach.svg';
 import lockImg from '../assets/images/lock.svg';
 import replyImg from '../assets/images/reply.svg';
-import { useBoardPaths } from '../utils/area';
+import { useBoardPaths, writerLinkTitle } from '../utils/area';
 import { formatDateTime, formatFileSize } from '../utils/format';
 
 /**
@@ -137,7 +137,11 @@ export default function PostDetailPage() {
           {post.title}
         </h1>
         <p className="post-meta">
-          <strong>{post.writer}</strong>
+          <strong>
+            <Link to={paths.user(post.createdBy)} className="writer-link" title={writerLinkTitle(paths.admin)}>
+              {post.writer}
+            </Link>
+          </strong>
           <time>{formatDateTime(post.createdAt)}</time>
           {post.updatedAt && <span className="edited">수정됨</span>}
           <span>조회 {post.viewCnt.toLocaleString()}</span>
