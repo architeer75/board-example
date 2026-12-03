@@ -5,6 +5,7 @@ import RequireAdmin from './auth/RequireAdmin';
 import RequireAuth from './auth/RequireAuth';
 import AdminLayout from './components/admin/AdminLayout';
 import GlobalLoading from './components/GlobalLoading';
+import ThemeToggle from './components/ThemeToggle';
 import LoginPage from './pages/LoginPage';
 import MyInfoPage from './pages/MyInfoPage';
 import PostDetailPage from './pages/PostDetailPage';
@@ -29,26 +30,30 @@ function SiteHeader() {
         <Link to="/" className="site-title">
           <img src={logoImg} alt="샘플 게시판" width={132} height={28} />
         </Link>
-        {user && (
-          <div className="header-user">
-            <Link to="/my-info" className="header-user-link" title="개인정보 수정">
-              <strong>{user.userName}</strong>님 ({user.userId})
-            </Link>
-            {isAdmin && (
-              <Link to={ADMIN_BASE} className="btn small header-logout" title="어드민(관리자 화면)으로 가기">
-                관리자
+        {/* 오른쪽 : 로그인 사용자 영역(로그인했을 때만) + 화면 모드 스위치(항상, 맨 오른쪽) */}
+        <div className="header-actions">
+          {user && (
+            <div className="header-user">
+              <Link to="/my-info" className="header-user-link" title="개인정보 수정">
+                <strong>{user.userName}</strong>님 ({user.userId})
               </Link>
-            )}
-            <button
-              type="button"
-              className="btn small icon-only header-logout"
-              onClick={() => void logout()}
-              title="로그아웃"
-            >
-              <img src={logoutImg} alt="로그아웃" className="icon" />
-            </button>
-          </div>
-        )}
+              {isAdmin && (
+                <Link to={ADMIN_BASE} className="btn small header-logout" title="어드민(관리자 화면)으로 가기">
+                  관리자
+                </Link>
+              )}
+              <button
+                type="button"
+                className="btn small icon-only header-logout"
+                onClick={() => void logout()}
+                title="로그아웃"
+              >
+                <img src={logoutImg} alt="로그아웃" className="icon" />
+              </button>
+            </div>
+          )}
+          <ThemeToggle />
+        </div>
       </div>
     </header>
   );

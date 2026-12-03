@@ -389,7 +389,7 @@ export default function PostListPage() {
           aria-label="검색어"
         />
         <button type="submit" className="btn icon-only" title="검색">
-          <img src={searchImg} alt="검색" className="icon" />
+          <img src={searchImg} alt="검색" className="icon icon-ink" />
         </button>
         {keyword && (
           <button type="button" className="btn" onClick={resetSearch}>

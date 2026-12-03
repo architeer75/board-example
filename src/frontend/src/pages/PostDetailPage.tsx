@@ -156,7 +156,7 @@ export default function PostDetailPage() {
           <ul className="attach-list">
             {post.files.map((f) => (
               <li key={f.fileId}>
-                <img src={attachImg} alt="" className="icon" />
+                <img src={attachImg} alt="" className="icon icon-muted" />
                 <a className="attach-name" href={fileDownloadUrl(post.postId, f.fileId)} download={f.originFileName}>
                   {f.originFileName}
                 </a>

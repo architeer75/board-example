@@ -33,7 +33,7 @@ export default function Pagination({ page, totalPages, onChange }: Props) {
         onClick={() => onChange(1)}
         aria-label="첫 페이지"
       >
-        <img src={firstImg} alt="" className="icon" />
+        <img src={firstImg} alt="" className="icon icon-ink" />
       </button>
       <button
         type="button"
@@ -42,7 +42,7 @@ export default function Pagination({ page, totalPages, onChange }: Props) {
         onClick={() => onChange(start - 1)}
         aria-label="이전 페이지 묶음"
       >
-        <img src={prevImg} alt="" className="icon" />
+        <img src={prevImg} alt="" className="icon icon-ink" />
       </button>
       {pages.map((p) => (
         <button
@@ -62,7 +62,7 @@ export default function Pagination({ page, totalPages, onChange }: Props) {
         onClick={() => onChange(end + 1)}
         aria-label="다음 페이지 묶음"
       >
-        <img src={nextImg} alt="" className="icon" />
+        <img src={nextImg} alt="" className="icon icon-ink" />
       </button>
       <button
         type="button"
@@ -71,7 +71,7 @@ export default function Pagination({ page, totalPages, onChange }: Props) {
         onClick={() => onChange(totalPages)}
         aria-label="마지막 페이지"
       >
-        <img src={lastImg} alt="" className="icon" />
+        <img src={lastImg} alt="" className="icon icon-ink" />
       </button>
     </nav>
   );

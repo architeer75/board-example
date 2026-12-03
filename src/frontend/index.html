@@ -5,6 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/src/assets/images/favicon.svg" />
     <title>게시판</title>
+    <!--
+      화면 모드(라이트/다크)를 React 가 뜨기 전에 먼저 정한다. 이 스크립트가 없으면 다크 모드 사용자도
+      JS 를 내려받는 동안 밝은 화면이 잠깐 보인다. 규칙은 src/utils/theme.ts 와 같다.
+      (저장한 board.theme → 없으면 운영체제 설정)
+    -->
+    <script>
+      (function () {
+        var theme;
+        try {
+          theme = localStorage.getItem('board.theme');
+        } catch (e) {
+          theme = null;
+        }
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

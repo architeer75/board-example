@@ -199,6 +199,17 @@
 - 이미지 : `src/frontend/src/assets/images/loading.gif` (96px, 흰 배경, 60프레임 1.8초 반복, 사이트 강조색 그라데이션)
   - `src/frontend/tools/make_loading_gif.py` 로 만든다. 크기·색·속도를 바꾸려면 스크립트 상단 값을 고쳐 `python tools/make_loading_gif.py` (src/frontend 폴더, Pillow 필요)
 
+## 화면 모드 (라이트 / 다크)
+- 머리글 오른쪽 끝의 작은 스위치(해·달)로 라이트 모드와 다크 모드를 바꾼다. (일반 게시판·어드민·로그인 화면 공통)
+- 고른 모드는 브라우저 localStorage(`board.theme`)에 저장해 다음 방문에도 쓴다. 고른 적이 없으면 운영체제 설정(`prefers-color-scheme`)을 따른다.
+- 구현
+  - `src/frontend/src/utils/theme.ts` 의 `useTheme()` 이 모드를 정해 `<html data-theme="light|dark">` 로 표시하고,
+    `src/frontend/src/components/ThemeToggle.tsx` 가 스위치를 그린다. (`role="switch"`, `aria-checked`)
+  - 색은 `styles.css` 의 CSS 변수로만 쓴다. `:root` 가 라이트, `[data-theme='dark']` 가 같은 변수의 다크 값이다.
+    새 색이 필요하면 색 값을 직접 쓰지 말고 두 블록에 변수를 함께 추가한다.
+  - `index.html` 의 인라인 스크립트가 React 보다 먼저 같은 규칙으로 모드를 넣어, 다크 모드에서 첫 화면이 밝게 깜빡이지 않게 한다.
+  - 이미지 아이콘 중 어두운 선(검색·페이지 화살표, `icon-ink`)과 회색 선(첨부·답글·클립)은 다크 모드에서 CSS filter 로 밝힌다.
+
 ## 붙박이글 (공지 고정)
 - 붙박이글은 관리자만 등록·지정한다. 어드민 게시글 관리의 글쓰기·글 수정 화면에서 `붙박이글로 등록` 을 체크하면 목록의 모든 페이지 맨 위에 고정된다. (번호 칸에 `공지` 표시)
   - 일반 게시판의 글쓰기·글 수정 화면에는 `붙박이글로 등록` 칸이 없다. (관리자도 같다. 수정은 붙박이글 여부를 보내지 않으므로 그대로 둔다)

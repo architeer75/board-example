@@ -1,20 +1,78 @@
 :root {
+  /*
+   * 색은 모두 이 변수로 쓴다. 다크 모드는 아래 [data-theme='dark'] 가 같은 변수의 값만 바꾼다.
+   * (모드 전환 : components/ThemeToggle.tsx, utils/theme.ts. 새 색이 필요하면 두 블록에 함께 추가한다)
+   */
   --bg: #eef1f4;
   --surface: #ffffff;
+  /* 표 머리글·업로드 오류 표처럼 바탕보다 한 단계 낮은 면 */
+  --surface-sunken: #f6f8fa;
+  /* 목록 행에 마우스를 올렸을 때 */
+  --row-hover: #f9fbfc;
   --ink: #1c2530;
   --muted: #66737f;
   --line: #d7dee5;
   --line-strong: #b9c4ce;
   --accent: #0e5f73;
+  --accent-hover: #0a4c5d;
   --accent-ink: #ffffff;
   --accent-soft: #e3f0f4;
+  /* 붙박이글 행 마우스 오버 */
+  --accent-soft-hover: #d6e9ef;
   --danger: #b42318;
+  --danger-hover: #8f1c13;
+  --input-disabled: #f3f5f7;
+  /* 머리글 (일반 게시판 / 어드민) */
+  --header-bg: var(--accent);
+  --admin-header-bg: #1d3340;
+  /* 사용자 상태 배지 (어드민 사용자 관리) */
+  --status-locked-bg: #fdecea;
+  --status-withdrawn-bg: #eceff1;
+  /* 그림자·덮개 */
+  --shadow-color: rgba(28, 37, 48, 0.18);
+  --backdrop: rgba(28, 37, 48, 0.45);
   /* 답글 들여쓰기 (댓글 depth 마다) */
   --indent: 32px;
   /* 댓글 대화 영역·말풍선 (CommentItem) */
   --chat-bg: #dfe8ef;
   --bubble-other: #ffffff;
   --bubble-mine: #fee500;
+  /* 내 말풍선 글자색 : 노란 바탕이므로 다크 모드에서도 어두운 글자를 쓴다. */
+  --bubble-mine-ink: #1c2530;
+}
+
+/*
+ * 다크 모드 : <html data-theme="dark"> (utils/theme.ts, index.html 인라인 스크립트)
+ *  - 바탕은 완전한 검정 대신 푸른 기가 도는 짙은 회색으로, 글자는 순백 대신 밝은 회색으로 두어 눈부심을 줄인다.
+ *  - 강조색(청록)은 어두운 바탕에서 잘 보이도록 밝기만 올린다.
+ */
+[data-theme='dark'] {
+  --bg: #11171d;
+  --surface: #1a222a;
+  --surface-sunken: #151c23;
+  --row-hover: #212b35;
+  --ink: #dde4ea;
+  --muted: #94a2ae;
+  --line: #2c3742;
+  --line-strong: #3e4b57;
+  --accent: #2a8ba3;
+  --accent-hover: #349db7;
+  --accent-ink: #ffffff;
+  --accent-soft: #173640;
+  --accent-soft-hover: #1d4350;
+  --danger: #f0695e;
+  --danger-hover: #d9534a;
+  --input-disabled: #161d24;
+  --header-bg: #0f3440;
+  --admin-header-bg: #0c1a22;
+  --status-locked-bg: #3b1f1c;
+  --status-withdrawn-bg: #27313a;
+  --shadow-color: rgba(0, 0, 0, 0.45);
+  --backdrop: rgba(0, 0, 0, 0.6);
+  --chat-bg: #141c23;
+  --bubble-other: #26313b;
+  --bubble-mine: #e6cf1c;
+  --bubble-mine-ink: #1c2530;
 }
 
 * {
@@ -62,7 +120,7 @@ main.container {
 }
 
 .site-header {
-  background: var(--accent);
+  background: var(--header-bg);
   color: var(--accent-ink);
 }
 
@@ -131,7 +189,7 @@ main.container {
 }
 
 .btn.primary:hover:not(:disabled) {
-  background: #0a4c5d;
+  background: var(--accent-hover);
 }
 
 .btn.danger {
@@ -215,7 +273,7 @@ main.container {
 
 .post-table th {
   position: relative;
-  background: #f6f8fa;
+  background: var(--surface-sunken);
   font-weight: 600;
   font-size: 14px;
 }
@@ -306,7 +364,7 @@ body.col-resizing * {
 }
 
 .post-table tbody tr:hover {
-  background: #f9fbfc;
+  background: var(--row-hover);
 }
 
 /* 열 기본 너비는 PostListPage 의 SORT_COLUMNS.width 에 있다. */
@@ -460,7 +518,7 @@ body.col-resizing * {
 }
 
 .post-table tbody tr.pinned-row:hover {
-  background: #d6e9ef;
+  background: var(--accent-soft-hover);
 }
 
 .pinned-row .col-title a {
@@ -574,7 +632,7 @@ textarea {
 }
 
 input:disabled {
-  background: #f3f5f7;
+  background: var(--input-disabled);
   color: var(--muted);
 }
 
@@ -789,13 +847,14 @@ img.comment-avatar {
   padding: 7px 12px;
   border-radius: 4px 14px 14px 14px;
   background: var(--bubble);
-  box-shadow: 0 1px 1px rgba(28, 37, 48, 0.08);
+  box-shadow: 0 1px 1px var(--shadow-color);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
 .comment-bubble.mine {
   --bubble: var(--bubble-mine);
+  color: var(--bubble-mine-ink);
 }
 
 /* 말풍선 꼬리 (왼쪽 위) */
@@ -909,6 +968,108 @@ img.comment-avatar {
   background: rgba(255, 255, 255, 0.12);
 }
 
+/* 머리글 오른쪽 묶음 : 로그인 사용자 영역 + 화면 모드 스위치(맨 오른쪽) */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+}
+
+/* ---------- 화면 모드 스위치 (ThemeToggle) ----------
+ * 머리글(진한 바탕) 위의 작은 알약 모양 스위치. 부가 기능이라 평소엔 반투명하게 두고,
+ * 마우스를 올리거나 키보드로 고르면 조금 또렷해진다. 손잡이(해·달)가 좌우로 미끄러진다.
+ */
+.theme-toggle {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--accent-ink);
+  cursor: pointer;
+  opacity: 0.75;
+  transition: opacity 0.2s, background-color 0.2s, border-color 0.2s;
+}
+
+.theme-toggle:hover,
+.theme-toggle:focus-visible {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.7);
+  outline-offset: 2px;
+}
+
+/* 트랙의 흐린 해(왼쪽)·달(오른쪽) : 손잡이가 덮지 않은 쪽이 다음에 바뀔 모드다. */
+.theme-toggle-track {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+  opacity: 0.55;
+}
+
+.theme-toggle-track svg {
+  width: 10px;
+  height: 10px;
+}
+
+.theme-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #e0a419;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 0.25s ease, background-color 0.25s, color 0.25s;
+}
+
+.theme-toggle.dark .theme-toggle-thumb {
+  transform: translateX(22px);
+  background: #26313b;
+  color: #f3d36b;
+}
+
+/* 움직임 줄이기 설정을 켠 사용자에게는 미끄러지는 효과를 끈다. */
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle,
+  .theme-toggle-thumb {
+    transition: none;
+  }
+}
+
+/* 다크 모드의 이미지 아이콘 : 어두운 선(검색·페이지 화살표)은 밝게 뒤집고, 회색 선(첨부·답글·클립)은 밝힌다. */
+[data-theme='dark'] .icon-ink {
+  filter: invert(0.88);
+}
+
+[data-theme='dark'] .icon-muted,
+[data-theme='dark'] .reply-icon,
+[data-theme='dark'] .file-badge {
+  filter: brightness(1.6);
+}
+
+/* 자물쇠(노란 몸통 + 짙은 고리)는 고리가 어두운 바탕에 묻히므로 밝은 테두리 그림자로 윤곽을 살린다. */
+[data-theme='dark'] .secret-icon,
+[data-theme='dark'] .secret-gate-icon {
+  filter: drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.9));
+}
+
 /* ---------- 로그인 ---------- */
 .login-form {
   max-width: 360px;
@@ -1006,7 +1167,7 @@ img.comment-avatar {
 }
 
 .btn.login-admin:hover:not(:disabled) {
-  background: #8f1c13;
+  background: var(--danger-hover);
 }
 
 /* 회원 가입 : 입력 칸 아래 규칙 안내와 칸별 오류 */
@@ -1198,7 +1359,7 @@ img.comment-avatar {
 }
 
 .link-button:hover:not(:disabled) {
-  color: #0a4c5d;
+  color: var(--accent-hover);
 }
 
 .link-button:disabled {
@@ -1214,7 +1375,7 @@ img.comment-avatar {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(28, 37, 48, 0.45);
+  background: var(--backdrop);
 }
 
 .modal {
@@ -1224,7 +1385,7 @@ img.comment-avatar {
   padding: 22px 24px 20px;
   border-radius: 8px;
   background: var(--surface);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 12px 32px var(--shadow-color);
 }
 
 .modal h2 {
@@ -1329,7 +1490,7 @@ img.comment-avatar {
 .upload-errors th {
   position: sticky;
   top: 0;
-  background: #f6f8fa;
+  background: var(--surface-sunken);
   font-weight: 600;
 }
 
@@ -1366,7 +1527,7 @@ img.comment-avatar {
 }
 
 .btn.primary.danger-fill:hover:not(:disabled) {
-  background: #8f1c13;
+  background: var(--danger-hover);
 }
 
 /* 개인정보 수정 : 바꿀 수 없는 아이디·사용자 이름, 비밀번호 변경 묶음 */
@@ -1568,7 +1729,12 @@ img.comment-avatar {
     border-radius: 0;
   }
 
-  /* 헤더 : 이름이 길면 말줄임표로 줄여 로그아웃 버튼을 밀어내지 않는다. */
+  /* 헤더 : 이름이 길면 말줄임표로 줄여 로그아웃 버튼·화면 모드 스위치를 밀어내지 않는다. */
+  .header-actions {
+    min-width: 0;
+    gap: 10px;
+  }
+
   .header-user {
     min-width: 0;
   }
@@ -1602,7 +1768,7 @@ img.comment-avatar {
   }
 
   .post-table thead {
-    background: #f6f8fa;
+    background: var(--surface-sunken);
     border-bottom: 1px solid var(--line);
   }
 
@@ -1800,7 +1966,7 @@ img.comment-avatar {
 }
 
 .admin-header {
-  background: #1d3340;
+  background: var(--admin-header-bg);
 }
 
 .admin-header-row {
@@ -1977,12 +2143,12 @@ img.comment-avatar {
 }
 
 .admin-table th {
-  background: #f6f8fa;
+  background: var(--surface-sunken);
   font-weight: 600;
 }
 
 .admin-table tbody tr:hover {
-  background: #f9fbfc;
+  background: var(--row-hover);
 }
 
 .admin-table .num {
@@ -2046,12 +2212,12 @@ img.comment-avatar {
 }
 
 .status-badge.status-locked {
-  background: #fdecea;
+  background: var(--status-locked-bg);
   color: var(--danger);
 }
 
 .status-badge.status-withdrawn {
-  background: #eceff1;
+  background: var(--status-withdrawn-bg);
   color: var(--muted);
 }
 
@@ -2283,7 +2449,7 @@ img.comment-avatar {
   padding: 14px;
   background: var(--surface);
   border-radius: 20px;
-  box-shadow: 0 10px 30px rgba(28, 37, 48, 0.18);
+  box-shadow: 0 10px 30px var(--shadow-color);
 }
 
 .global-loading-box img {
