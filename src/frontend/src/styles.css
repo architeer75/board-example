@@ -2429,7 +2429,7 @@ img.comment-avatar {
 }
 
 /* ---------- API 요청 중 로딩 표시 (GlobalLoading) ----------
- * 화면 전체를 반투명하게 덮어 중복 클릭을 막고, 가운데 흰 카드에 원형 점 애니메이션 GIF(96px, 흰 배경)를 보여 준다.
+ * 화면 전체를 반투명하게 덮어 중복 클릭을 막고, 가운데 카드(--surface)에 원형 점 애니메이션(96px, 투명 배경 WebP)을 보여 준다.
  * 대화 상자(.modal-backdrop z-index 100)보다 위에 둔다.
  */
 .global-loading {

@@ -191,13 +191,14 @@
     화면을 추가하면 이 목록에도 추가한다.
 
 ## 로딩 표시 (API 요청 중)
-- 화면에서 백엔드 REST API 를 호출하는 동안 화면 가운데에 원형 점 애니메이션(Windows 부팅 화면 스타일 GIF)을 보여 준다. 일반 게시판·어드민 공통이다.
+- 화면에서 백엔드 REST API 를 호출하는 동안 화면 가운데에 원형 점 애니메이션(Windows 부팅 화면 스타일)을 보여 준다. 일반 게시판·어드민 공통이다.
   - 0.3초 안에 끝나는 요청에는 보이지 않고(빠른 응답마다 깜빡이지 않도록), 한 번 보이면 0.4초는 유지한다.
   - 여러 요청이 겹치면 모두 끝날 때 사라진다. 표시 중에는 화면을 반투명하게 덮어 같은 버튼을 다시 누를 수 없다.
 - 구현 : `src/frontend/src/api/client.ts` 의 axios 인터셉터가 요청 수를 세고(`api/loading.ts`), `components/GlobalLoading.tsx` 가 보여 준다.
   - 띄우지 않을 요청은 axios 설정에 `showLoading: false` 를 준다. (엑셀 업로드는 자체 진행률 창이 있어 띄우지 않는다)
-- 이미지 : `src/frontend/src/assets/images/loading.gif` (96px, 흰 배경, 60프레임 1.8초 반복, 사이트 강조색 그라데이션)
-  - `src/frontend/tools/make_loading_gif.py` 로 만든다. 크기·색·속도를 바꾸려면 스크립트 상단 값을 고쳐 `python tools/make_loading_gif.py` (src/frontend 폴더, Pillow 필요)
+- 이미지 : `src/frontend/src/assets/images/loading.webp` (96px, 투명 배경, 60프레임 1.8초 반복, 청록 그라데이션)
+  - 라이트·다크 모드 모두에 쓰도록 배경을 투명으로 두고, 가장자리의 반투명 픽셀을 보존하려고 GIF 대신 움직이는 WebP(무손실)를 쓴다.
+  - `src/frontend/tools/make_loading_image.py` 로 만든다. 크기·색·속도를 바꾸려면 스크립트 상단 값을 고쳐 `python tools/make_loading_image.py` (src/frontend 폴더, Pillow 필요)
 
 ## 화면 모드 (라이트 / 다크)
 - 머리글 오른쪽 끝의 작은 스위치(해·달)로 라이트 모드와 다크 모드를 바꾼다. (일반 게시판·어드민·로그인 화면 공통)
