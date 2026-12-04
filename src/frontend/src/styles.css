@@ -380,6 +380,11 @@ body.col-resizing * {
 }
 
 /* 작성자 : 회원 정보 조회로 이동 */
+/* 작성자 칸의 작성일은 휴대폰 세로 화면(@media max-width: 640px)에서만 보인다. */
+.writer-date {
+  display: none;
+}
+
 .writer-link {
   color: inherit;
   text-decoration: none;
@@ -1767,43 +1772,35 @@ img.comment-avatar {
     min-width: 0 !important;
   }
 
+  /*
+   * 머리글 행(번호·제목·작성자·작성일·조회)은 숨긴다. 카드 한 장이 한 글이라 열 이름이 필요 없다.
+   * (정렬 링크도 함께 숨는다. 세로 화면에서는 기본 정렬(작성일 최신순)로 본다)
+   * 위쪽 경계는 표 윗줄 대신 첫 카드 위에 선을 긋는다.
+   */
   .post-table thead {
-    background: var(--surface-sunken);
-    border-bottom: 1px solid var(--line);
+    display: none;
   }
 
-  .post-table thead tr {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 2px 14px;
-    padding: 6px 4px;
-  }
-
-  .post-table th {
-    width: auto !important;
-    padding: 4px 0;
-    border: 0;
-    background: none;
-    font-size: 13px;
-  }
-
-  .post-table th.col-check {
-    padding-right: 0;
+  .post-table tbody {
+    border-top: 2px solid var(--ink);
   }
 
   .col-resizer {
     display: none;
   }
 
+  /*
+   * 카드 한 줄 : [선택] [공지 아이콘] 제목 [댓글 수·첨부] 작성자(작성일)
+   *  - 작성자·작성일은 제목 바로 오른쪽에 작고 흐리게 붙인다. 제목이 길면 다음 줄로 넘어간다. (flex-wrap)
+   *  - 조회 수는 세로 화면에서 뺀다. (가로 화면·PC 는 열로 그대로 보인다)
+   *  - 답글은 원글 아래에 들여 쓴 제목만 보인다. (작성자·작성일 생략)
+   */
   .post-table tbody tr {
-    display: grid;
-    grid-template-columns: auto auto auto auto 1fr;
-    grid-template-areas:
-      'check no title title title'
-      'check no writer date views';
-    align-items: center;
-    row-gap: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 6px;
+    row-gap: 2px;
     padding: 11px 4px;
     border-bottom: 1px solid var(--line);
   }
@@ -1815,13 +1812,13 @@ img.comment-avatar {
   }
 
   .post-table tbody td.col-check {
-    grid-area: check;
-    padding-right: 12px;
+    align-self: center;
+    padding-right: 6px;
   }
 
   .post-table tbody td.col-no {
-    grid-area: no;
-    padding-right: 8px;
+    align-self: center;
+    padding-right: 2px;
   }
 
   /* 번호는 카드에서 빼고, 붙박이글의 공지 아이콘만 남긴다. */
@@ -1830,45 +1827,56 @@ img.comment-avatar {
   }
 
   .post-table tbody td.col-title {
-    grid-area: title;
+    flex: 0 1 auto;
+    min-width: 0;
     font-size: 15px;
     line-height: 1.45;
   }
 
-  .post-table tbody td.col-writer,
-  .post-table tbody td.col-date,
-  .post-table tbody td.col-views {
-    font-size: 13px;
+  /*
+   * 작성자(작성일) : 예) 운영자(2026-06-15)
+   *  - 작성일은 작성일 열(col-date) 대신 작성자 칸 안의 .writer-date 로 보인다.
+   *    두 칸으로 두면 줄이 넘어갈 때 작성자와 작성일이 서로 다른 줄로 갈라지기 때문이다.
+   */
+  .post-table tbody td.col-writer {
+    flex: none;
+    max-width: 100%;
+    font-size: 12px;
     line-height: 1.2;
     color: var(--muted);
+    white-space: nowrap;
   }
 
-  .post-table tbody td.col-writer {
-    grid-area: writer;
-    max-width: 40vw;
+  /* 작성자 이름만 줄인다. (작성일은 항상 보이게 한다) */
+  .post-table tbody td.col-writer .writer-link {
+    display: inline-block;
+    max-width: 30vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+    color: inherit;
   }
 
-  .post-table tbody td.col-date {
-    grid-area: date;
+  .post-table tbody td.col-writer .writer-date {
+    display: inline;
   }
 
-  .post-table tbody td.col-views {
-    grid-area: views;
+  .post-table tbody td.col-writer .writer-date::before {
+    content: '(';
+  }
+
+  .post-table tbody td.col-writer .writer-date::after {
+    content: ')';
   }
 
   .post-table tbody td.col-date,
-  .post-table tbody td.col-views {
-    margin-left: 8px;
-    padding-left: 8px;
-    border-left: 1px solid var(--line);
-  }
-
-  .post-table tbody td.col-views::before {
-    content: '조회 ';
+  .post-table tbody td.col-views,
+  .post-table tbody tr.reply-row td.col-writer {
+    display: none;
   }
 
   .post-table tbody td.empty {
-    grid-column: 1 / -1;
+    flex: 1 1 100%;
     text-align: center;
   }
 

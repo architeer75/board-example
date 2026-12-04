@@ -262,6 +262,8 @@ export default function PostListPage() {
         <Link to={`/users/${encodeURIComponent(post.createdBy)}`} className="writer-link" title="회원 정보 보기">
           {post.writer}
         </Link>
+        {/* 휴대폰 세로 화면에서만 보인다. 작성자(작성일) 를 한 덩어리로 줄바꿈하기 위해 같은 칸에 둔다. */}
+        <span className="writer-date">{formatListDate(post.createdAt)}</span>
       </td>
       <td className="col-date">{formatListDate(post.createdAt)}</td>
       <td className="col-views">{post.viewCnt.toLocaleString()}</td>
